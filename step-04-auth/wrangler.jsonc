@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while graded.
+  "name": "learn-mcp-step-04",
+  "main": "src/index.ts",
+  // The day this step was created. No nodejs_compat flag: Node.js
+  // compatibility is on by default for dates from 2026-08-04.
+  "compatibility_date": "2026-12-01",
+  // Logs in the Cloudflare dashboard, useful when a client can't connect.
+  "observability": { "enabled": true },
+  // Not a secret: the public address Better Auth uses for its URLs and as the
+  // token issuer. .dev.vars overrides it with http://localhost:8787 locally.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-04.psqasim.workers.dev" },
+  // Workers KV: a shared key-value store every copy of the Worker can read.
+  // The notes live here, never in the Worker's memory. Its own namespace
+  // (NOTES-step-04), so Step 03's live notes stay untouched.
+  "kv_namespaces": [
+    { "binding": "NOTES", "id": "1cdcc2535a764ef9ae1de0f5f7bd9f55" }
+  ],
+  // Cloudflare D1 (SQLite), used only for auth data: users, sessions,
+  // OAuth clients, signing keys, companies and their members.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-04-auth",
+      "database_id": "fa2c15fc-60af-4b6d-9c7a-eec51fcdf6a3",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

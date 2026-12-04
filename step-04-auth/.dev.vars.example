@@ -1,0 +1,6 @@
+# Copy this file to .dev.vars (which git ignores) and put real values only there.
+# For the deployed Worker, enter each one yourself with `wrangler secret put <NAME>`.
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+GOOGLE_CLIENT_ID=replace-with-your-google-oauth-client-id
+GOOGLE_CLIENT_SECRET=replace-with-your-google-oauth-client-secret
