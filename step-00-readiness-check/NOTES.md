@@ -31,3 +31,9 @@
 
 - An instruction ("never commit") is not a permission. Keep Manual mode on, and turn off connectors the bootcamp doesn't need (Gmail, Canva, Hugging Face, computer use).
 - Leave npm at 11 for now. Don't upgrade in the middle of the bootcamp.
+
+## Reflection
+
+- **What I learned:** how to set up my fork with `origin` and `upstream`, and that `export` only lasts for one terminal session. I also learned to work with Claude in plan mode and Manual mode, where I approve every command myself.
+- **What was hard and how I got past it:** the TypeScript check. My first answers weren't clear, so I read the code again line by line and answered a second set of questions in my own words.
+- **What I will learn next on my own:** how a remote MCP server works on Cloudflare Workers, before I build my first one in Step 01.

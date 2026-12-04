@@ -50,3 +50,9 @@ To inspect it locally: run `npx @modelcontextprotocol/inspector`, add a server w
 - **A model doesn't always call the tool.** ChatGPT's first answer added its own words, and one answer came from its own knowledge. Asking for the tool's exact output, and checking its shape, proves the call.
 - **Run `wrangler login` once.** Two logins at the same time crashed one of them.
 - **Crop IDs and tokens out of screenshots** before they go into my public fork.
+
+## Reflection
+
+- **What I learned:** how to deploy my first MCP server on Cloudflare Workers and connect it to Claude and ChatGPT, and that a stateless server makes a fresh `McpServer` for every request.
+- **What was hard and how I got past it:** the test setup. The newest Vitest didn't work with the Workers test pool, and the pool itself was renamed, so I checked the peer dependencies and switched to `@cloudflare/vitest-plugin`.
+- **What I will learn next on my own:** how to write tool names and descriptions that a model picks correctly, for Step 02.

@@ -75,3 +75,9 @@ The KV namespace was created once with `npx wrangler kv namespace create NOTES`;
 - **Bad design can lose data, not just look messy.** The bad `save` tool stored a note that `list_notes` could never find.
 - **Answer Wrangler's prompts carefully.** Saying "yes" to "add it on your behalf" and then cancelling left the config unchanged; the namespace itself was created only once, so nothing was duplicated.
 - **Tests use their own KV.** The Workers test plugin gives each test a separate local store, so tests never touch the real notes.
+
+## Reflection
+
+- **What I learned:** the model only sees a tool's name, description and schema, so they decide whether it picks the right tool. I also learned to keep data in KV, because a Worker's memory doesn't last.
+- **What was hard and how I got past it:** creating the KV namespace. Wrangler asked to edit my config for me and I got confused, so I checked the config and the namespace list to make sure nothing was duplicated.
+- **What I will learn next on my own:** the other two MCP primitives, resources and prompts, and when to use them instead of a tool.

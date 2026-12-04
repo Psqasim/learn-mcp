@@ -133,3 +133,9 @@ Its "could not verify" list (deployment, Google sign-in, Claude and ChatGPT, the
 - **A test that passes isn't the same as a live check.** The tests were green, but real clients showed the KV list delay, a session cookie skipping Google, and a browser losing the OAuth state.
 - **Check the data before calling something a leak.** Counting users in D1 showed that "ChatGPT sees A's note" was really "ChatGPT signed in as A".
 - **Open registration needs a redirect allowlist,** or anyone can phish a token with a look-alike app.
+
+## Reflection
+
+- **What I learned:** how Google sign-in works with Better Auth and D1, and that the user and company must come from the verified token, never from the model.
+- **What was hard and how I got past it:** live testing. ChatGPT first signed in as my other account because of an old session cookie, and Brave kept looping on sign-in. I used an incognito window, showed the signed-in name on the consent page, and fixed the sign-in callback.
+- **What I will learn next on my own:** relational databases and normal forms with Neon Postgres (Step 05).

@@ -111,3 +111,9 @@ After `create_note` or `delete_note` succeeds, the server calls `handler.notify.
 - **Read the installed SDK, not old examples.** The skill's reference shows the SDK v1 API. The installed v2 types showed the real `ResourceTemplate`, `registerPrompt` and `handler.notify`, and that "resource not found" is `-32602` on the wire, not the older `-32002`.
 - **Stateless servers can't push to everyone.** Notifications live in one Worker copy's memory, so clients must be able to re-read the list.
 - **Screenshots can leak secrets.** The Inspector URL carries a session token, and Paint left `.TMP` backups of the uncropped image. Check `git status` before committing.
+
+## Reflection
+
+- **What I learned:** the difference between tools, resources and prompts: the model picks tools, the user or app attaches resources, and the user picks prompts.
+- **What was hard and how I got past it:** Claude didn't show my resources in its menu and ChatGPT shows only tools, so it looked broken. I tested the server with the MCP Inspector, saw it worked, and kept `get_note` as a tool.
+- **What I will learn next on my own:** sign-in with OAuth, so each user only sees their own notes (Step 04).
