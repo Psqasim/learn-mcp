@@ -1,0 +1,12 @@
+# Copy this file to .dev.vars (which git ignores) and put real values only there.
+# For the deployed Worker, enter each secret yourself with `wrangler secret put <NAME>`.
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+GOOGLE_CLIENT_ID=replace-with-your-google-oauth-client-id
+GOOGLE_CLIENT_SECRET=replace-with-your-google-oauth-client-secret
+# The Neon `dev` branch, for npm run dev and npm run migrate.
+DATABASE_URL=replace-with-your-neon-dev-branch-connection-string
+
+# Two more git-ignored files, one line each:
+#   .dev.vars.step05  →  DATABASE_URL=<the step-05 branch>        (npm run migrate:step05)
+#   .dev.vars.test    →  TEST_DATABASE_URL=<the test branch>      (npm test resets and uses it)

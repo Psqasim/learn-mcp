@@ -1,0 +1,36 @@
+{
+  "name": "learn-mcp-step-05",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "wrangler types && tsc",
+    "test": "vitest run",
+    "deploy": "wrangler deploy",
+    "migrate": "node --env-file=.dev.vars scripts/migrate.mjs",
+    "migrate:step05": "node --env-file=.dev.vars.step05 scripts/migrate.mjs",
+    "sql": "node --env-file=.dev.vars scripts/sql.mjs",
+    "seed:mine": "node --env-file=.dev.vars scripts/seed-mine.mjs",
+    "seed:mine:step05": "node --env-file=.dev.vars.step05 scripts/seed-mine.mjs"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "jose": "6.2.18",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.1",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12",
+    "wrangler": "4.169.1"
+  }
+}
