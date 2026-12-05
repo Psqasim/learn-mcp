@@ -1,0 +1,16 @@
+# Copy this file to .dev.vars (which git ignores) and put real values only there.
+# For the deployed Worker, enter each secret yourself with `wrangler secret put <NAME>`.
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+GOOGLE_CLIENT_ID=replace-with-your-google-oauth-client-id
+GOOGLE_CLIENT_SECRET=replace-with-your-google-oauth-client-secret
+# The OWNER's connection string for the Neon `step-06-dev` branch, used only by
+# the scripts (npm run migrate, sql, seed:mine). The Worker doesn't read it.
+DATABASE_URL=replace-with-your-neon-step-06-dev-owner-connection-string
+
+# More git-ignored files:
+#   .dev.vars.step06  →  DATABASE_URL=<owner, step-06 branch>              (npm run migrate:step06)
+#   .dev.vars.test    →  TEST_DATABASE_URL=<owner, step-06-test branch>    (npm test resets and seeds it)
+#                        TEST_APP_DATABASE_URL=<stockroom_app, step-06-test branch, direct host>
+#   .env              →  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=<stockroom_app, step-06-dev, direct host>
+#                        (what npm run dev uses in place of Hyperdrive)

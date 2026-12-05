@@ -1,0 +1,52 @@
+// The Worker's database user is the least-privilege connector role, never the
+// owner. Runs through the real HYPERDRIVE binding against `step-06-test`.
+import { describe, expect, it } from "vitest";
+import { withDb } from "../src/db";
+
+describe("the connector role", () => {
+  it("is who the Worker connects as, and it can't skip row-level security", async () => {
+    const [role] = await withDb(async (db) => {
+      const result = await db.query(
+        `SELECT current_user AS name, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb
+           FROM pg_roles WHERE rolname = current_user`,
+      );
+      return result.rows;
+    });
+    expect(role).toEqual({
+      name: "stockroom_app",
+      rolsuper: false,
+      rolbypassrls: false, // with BYPASSRLS, every policy would be skipped
+      rolcreaterole: false,
+      rolcreatedb: false,
+    });
+  });
+
+  it("is not a member of neon_superuser", async () => {
+    const [row] = await withDb(async (db) => {
+      const result = await db.query(`SELECT pg_has_role(current_user, 'neon_superuser', 'member') AS member`);
+      return result.rows;
+    });
+    expect(row.member).toBe(false);
+  });
+
+  it("can't change the schema", async () => {
+    const error = await withDb((db) => db.query("CREATE TABLE sales.should_not_exist (id int)")).catch((e) => e);
+    expect(error.code).toBe("42501"); // insufficient_privilege
+  });
+
+  it("can't run the owner's seed function", async () => {
+    const error = await withDb((db) => db.query("SELECT sales.copy_demo_to('org-x')")).catch((e) => e);
+    expect(error.code).toBe("42501");
+  });
+
+  it("can't update, delete or truncate business rows", async () => {
+    for (const sql of [
+      "UPDATE sales.orders SET order_date = order_date",
+      "DELETE FROM sales.order_items",
+      "TRUNCATE sales.customers",
+    ]) {
+      const error = await withDb((db) => db.query(sql)).catch((e) => e);
+      expect(error.code, sql).toBe("42501");
+    }
+  });
+});
