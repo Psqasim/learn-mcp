@@ -1,0 +1,59 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Each step deploys as its own Worker, so earlier steps stay live while graded.
+  "name": "learn-mcp-step-07",
+  "main": "src/index.ts",
+  // This step was created on 2026-12-05 (UTC), but the pinned wrangler
+  // 4.169.1 ships a workerd that supports dates up to 2026-12-04 only, and
+  // refuses to start with a newer one. So: the newest date it supports. No
+  // nodejs_compat flag: Node.js compatibility is on by default from 2026-08-04.
+  "compatibility_date": "2026-12-04",
+  // Logs in the Cloudflare dashboard, useful when a client can't connect.
+  "observability": { "enabled": true },
+  // Not a secret: the public address Better Auth uses for its URLs and as the
+  // token issuer. .dev.vars overrides it with http://localhost:8787 locally.
+  "vars": { "BETTER_AUTH_URL": "https://learn-mcp-step-07.psqasim.workers.dev" },
+  // Sales data lives in Neon Postgres (this step's own `step-07` branch),
+  // reached only through Hyperdrive, which pools the connections. One config
+  // per tenant database:
+  //   HYPERDRIVE             → neondb, shared by every shared-tier company
+  //                            (row-level security keeps them apart);
+  //   HYPERDRIVE_ENTERPRISE  → stockroom_enterprise, the dedicated database
+  //                            of the enterprise-tier company.
+  // Both hold the connection string as the connector role stockroom_app
+  // (direct host, not -pooler) and have query caching OFF: a cache keyed on
+  // the SQL text can't see which company a transaction set, so it could hand
+  // one company another's answer. Locally, wrangler dev uses the
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_<BINDING> variables from
+  // the git-ignored .env file instead; no password is ever in this file.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "912d449ad89a41bbbddbd5305fd1e5b2"
+    },
+    {
+      "binding": "HYPERDRIVE_ENTERPRISE",
+      "id": "075faa3f098f493ca93ad7aecbd081f3"
+    }
+  ],
+  // Cloudflare D1 (SQLite), used only for auth data: users, sessions,
+  // OAuth clients, signing keys, companies and their members. This step's
+  // own database, so Step 06's users and tokens are never touched.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learn-mcp-step-07-auth",
+      "database_id": "90fee4ea-616e-43bb-bafb-393880bee8fa",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Workers KV: a fast, read-mostly cache of each company's settings, under
+  // company-scoped keys (org:<orgId>:settings). The settings themselves live
+  // in Neon; KV only saves a database trip, and can be up to a minute stale.
+  "kv_namespaces": [
+    {
+      "binding": "SETTINGS",
+      "id": "b1cd3386136c4256a38e32bed538a18d"
+    }
+  ]
+}
