@@ -1,0 +1,69 @@
+/* The look shared by the chart and the form: colours, fonts and radii come
+   from the host's variables (set by applyHostContext), so each screen matches
+   Claude or ChatGPT, light or dark. The value after each comma is used until
+   the host has sent its own. */
+:root {
+  color-scheme: light dark;
+  --inset-top: 0px;
+  --inset-right: 0px;
+  --inset-bottom: 0px;
+  --inset-left: 0px;
+}
+
+body {
+  margin: 0;
+  padding: calc(12px + var(--inset-top)) calc(12px + var(--inset-right)) calc(12px + var(--inset-bottom))
+    calc(12px + var(--inset-left));
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: var(--font-text-sm-size, 14px);
+  line-height: var(--font-text-sm-line-height, 1.4);
+  color: var(--color-text-primary, #1f2328);
+  background: var(--color-background-primary, transparent);
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: var(--font-heading-xs-size, 16px);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.note {
+  color: var(--color-text-secondary, #59636e);
+  margin: 0;
+}
+
+.error {
+  color: var(--color-text-danger, #cf222e);
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: var(--color-text-primary, #1f2328);
+  background: var(--color-background-secondary, #f6f8fa);
+  border: 1px solid var(--color-border-primary, #afb8c1);
+  border-radius: var(--border-radius-sm, 6px);
+}
+
+button {
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+select,
+input {
+  padding: 4px 8px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-ring-primary, #0969da);
+  outline-offset: 2px;
+}
