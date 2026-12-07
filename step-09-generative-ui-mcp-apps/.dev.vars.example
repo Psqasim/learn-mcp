@@ -1,0 +1,28 @@
+# Copy this file to .dev.vars (which git ignores) and put real values only there.
+# For the deployed Worker, enter each secret yourself with `wrangler secret put <NAME>`.
+# Every Neon connection string below uses the DIRECT host (connection pooling
+# off, no "-pooler"): Hyperdrive is the pool, and migrations need a direct line.
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+GOOGLE_CLIENT_ID=replace-with-your-google-oauth-client-id
+GOOGLE_CLIENT_SECRET=replace-with-your-google-oauth-client-secret
+# The OWNER's connection strings for the Neon `step-08` branch. Step 9 shares
+# step 8's branch (it adds screens, not tables, and the free plan allows only 10
+# branches), so it has no branch of its own and no separate dev or test branch.
+# Used only by the scripts (npm run migrate, sql, seed:mine). The Worker doesn't read them.
+DATABASE_URL=replace-with-your-neon-step-08-owner-connection-string-for-neondb
+ENTERPRISE_DATABASE_URL=replace-with-your-neon-step-08-owner-connection-string-for-stockroom_enterprise
+
+# More git-ignored files (all on the step-08 branch):
+#   .dev.vars.step08  →  DATABASE_URL=<owner, neondb>
+#                        ENTERPRISE_DATABASE_URL=<owner, stockroom_enterprise>
+#                        (npm run migrate:step08 migrates both)
+#   .dev.vars.test    →  TEST_DATABASE_URL=<owner, stockroom_test>
+#                        TEST_ENTERPRISE_DATABASE_URL=<owner, stockroom_enterprise_test>
+#                        TEST_APP_DATABASE_URL=<stockroom_app, stockroom_test>
+#                        TEST_ENTERPRISE_APP_DATABASE_URL=<stockroom_app, stockroom_enterprise_test>
+#                        (npm test resets and seeds both test databases; it refuses
+#                        any database whose name doesn't end in "_test")
+#   .env              →  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=<stockroom_app, neondb>
+#                        CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE_ENTERPRISE=<stockroom_app, stockroom_enterprise>
+#                        (what npm run dev uses in place of the two Hyperdrive configs)
