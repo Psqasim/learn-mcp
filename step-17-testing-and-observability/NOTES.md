@@ -27,7 +27,7 @@ The Neon branch is shared because the free plan's branch limit is reached. This 
 - **Logs:** one structured line for every MCP request, tool call and queue batch, with company, user, request id, duration and result. No argument values.
 - **Traces:** a span for each tool call, database transaction, queue send and workflow call.
 - **Architecture check:** nine boundaries in `ARCHITECTURE.md`, enforced by `scripts/check-architecture.sh`.
-- **CI:** `.github/workflows/step-17.yml` runs the check, the typecheck, the retrieval eval and all tests on every push, including the cross-tenant tests.
+- **CI:** `.github/workflows/step-17.yml` runs the check, the typecheck, the retrieval eval and all tests on every push, including the cross-tenant tests. It uses a Postgres with pgvector inside the job, not Neon.
 - **Evals:** 30 prompts in `evals/prompts.json` and an `npm run evals` script.
 - **From the evals:** company settings now ask for confirmation, and five tool descriptions no longer tell the model to ask in chat first.
 
@@ -61,6 +61,10 @@ It is a text search, so it does not catch an indirect way round a rule; the head
 - All 460 tests in 30 files pass on the real Neon test databases.
 - In a copy holding only the files to be committed: a clean install, the typecheck, the architecture check and the retrieval eval pass.
 - The architecture check was seen failing, as shown above.
+
+## CI runs on its own Postgres
+
+The first run used the Neon test databases and was cancelled at its 45-minute limit: from GitHub's runner a single tool call took several seconds, and 16 of 30 files had finished, with three tests timed out. CI now starts a Postgres with pgvector inside the job and needs no secrets. It applies the same migrations and signs the Worker in as `stockroom_app`, so row-level security applies there too. It does not show anything about Neon itself; the full suite on the Neon test databases is run from my machine.
 
 ## Screenshots
 

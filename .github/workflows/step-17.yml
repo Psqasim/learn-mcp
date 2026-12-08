@@ -1,8 +1,9 @@
 # Step 17: tests and the architecture check on every push.
 #
-# The tests use real Neon test databases (their names end in _test, and
-# test/global-setup.ts refuses any other). Their connection strings are
-# repository secrets: Settings → Secrets and variables → Actions.
+# The tests run on a throwaway Postgres (with pgvector) inside the job, so CI
+# needs no secrets and no network trip to a hosted database. The migrations,
+# roles and row-level security are the same ones the Neon databases get; on a
+# developer's machine the same suite runs against the Neon test databases.
 name: step-17
 
 on: [push]
@@ -10,18 +11,32 @@ on: [push]
 permissions:
   contents: read
 
-# The test run resets the shared test databases, so one run at a time.
-concurrency:
-  group: step-17-neon-test-databases
-  cancel-in-progress: false
-
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: step-17-testing-and-observability
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          # Not a secret: the database lives only as long as this job.
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: stockroom_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/stockroom_test?sslmode=disable
+      TEST_ENTERPRISE_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/stockroom_enterprise_test?sslmode=disable
+      TEST_APP_DATABASE_URL: postgres://stockroom_app:ci-only@localhost:5432/stockroom_test?sslmode=disable
+      TEST_ENTERPRISE_APP_DATABASE_URL: postgres://stockroom_app:ci-only@localhost:5432/stockroom_enterprise_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,10 +50,15 @@ jobs:
       - run: npm run typecheck
       - name: Retrieval question set
         run: npm run eval:retrieval:ci
+      - name: Prepare the test databases
+        # As on Neon: a second database for the enterprise tier, and the
+        # connector role the Worker signs in as, with no way past row-level
+        # security. neon_superuser exists only so the test that checks the
+        # connector is not a member of it can run here too.
+        run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE stockroom_enterprise_test" \
+            -c "CREATE ROLE stockroom_app LOGIN NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD 'ci-only'" \
+            -c "CREATE ROLE neon_superuser NOLOGIN"
       - name: Tests, including the cross-tenant suite
         run: npm test -- --testTimeout=60000 --hookTimeout=60000
-        env:
-          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
-          TEST_ENTERPRISE_DATABASE_URL: ${{ secrets.TEST_ENTERPRISE_DATABASE_URL }}
-          TEST_APP_DATABASE_URL: ${{ secrets.TEST_APP_DATABASE_URL }}
-          TEST_ENTERPRISE_APP_DATABASE_URL: ${{ secrets.TEST_ENTERPRISE_APP_DATABASE_URL }}

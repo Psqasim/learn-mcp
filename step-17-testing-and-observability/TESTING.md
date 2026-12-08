@@ -1,6 +1,6 @@
 # What is tested, and by what
 
-All tests run in the Workers runtime against two real Neon test databases. CI runs them, and the architecture check, on every push.
+All tests run in the Workers runtime against two real Postgres test databases. On a developer's machine these are the Neon test databases. CI runs the tests and the architecture check on every push, on a throwaway Postgres with pgvector inside the job, with the same migrations, connector role and row-level security (`.github/workflows/step-17.yml`).
 
 | Part of the server | Tests |
 | --- | --- |

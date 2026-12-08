@@ -14,7 +14,7 @@ import { defineConfig } from "vitest/config";
 // The owner strings let the global setup reset, migrate and seed; the
 // connector strings are what the Worker uses, as in production.
 function readTestVar(name: string): string | undefined {
-  // CI passes them as environment variables (from GitHub secrets) instead.
+  // CI sets them as environment variables instead (its own throwaway Postgres).
   if (process.env[name]) return process.env[name];
   try {
     const line = readFileSync(".dev.vars.test", "utf8")
