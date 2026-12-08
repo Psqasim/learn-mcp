@@ -1,0 +1,44 @@
+# Step 17: tests and the architecture check on every push.
+#
+# The tests use real Neon test databases (their names end in _test, and
+# test/global-setup.ts refuses any other). Their connection strings are
+# repository secrets: Settings → Secrets and variables → Actions.
+name: step-17
+
+on: [push]
+
+permissions:
+  contents: read
+
+# The test run resets the shared test databases, so one run at a time.
+concurrency:
+  group: step-17-neon-test-databases
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      - name: Architecture check
+        run: ./scripts/check-architecture.sh
+      - run: npm run typecheck
+      - name: Retrieval question set
+        run: npm run eval:retrieval:ci
+      - name: Tests, including the cross-tenant suite
+        run: npm test -- --testTimeout=60000 --hookTimeout=60000
+        env:
+          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          TEST_ENTERPRISE_DATABASE_URL: ${{ secrets.TEST_ENTERPRISE_DATABASE_URL }}
+          TEST_APP_DATABASE_URL: ${{ secrets.TEST_APP_DATABASE_URL }}
+          TEST_ENTERPRISE_APP_DATABASE_URL: ${{ secrets.TEST_ENTERPRISE_APP_DATABASE_URL }}
