@@ -1,0 +1,98 @@
+/* Colours, fonts and radii come from the host's variables (set by
+   applyHostContext), so the table matches Claude or ChatGPT, light or dark.
+   The values after each comma are used until the host has sent its own. */
+:root {
+  color-scheme: light dark;
+  --inset-top: 0px;
+  --inset-right: 0px;
+  --inset-bottom: 0px;
+  --inset-left: 0px;
+}
+
+body {
+  margin: 0;
+  padding: calc(12px + var(--inset-top)) calc(12px + var(--inset-right)) calc(12px + var(--inset-bottom))
+    calc(12px + var(--inset-left));
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: var(--font-text-sm-size, 14px);
+  line-height: var(--font-text-sm-line-height, 1.4);
+  color: var(--color-text-primary, #1f2328);
+  background: var(--color-background-primary, transparent);
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: var(--font-heading-xs-size, 16px);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-border-secondary, #d0d7de);
+  border-radius: var(--border-radius-md, 8px);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-tertiary, #e5e9ee);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+th {
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--color-text-secondary, #59636e);
+  background: var(--color-background-secondary, #f6f8fa);
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.note {
+  color: var(--color-text-secondary, #59636e);
+  margin: 0;
+}
+
+.error {
+  color: var(--color-text-danger, #cf222e);
+}
+
+button {
+  font: inherit;
+  padding: 4px 12px;
+  color: var(--color-text-primary, #1f2328);
+  background: var(--color-background-secondary, #f6f8fa);
+  border: 1px solid var(--color-border-primary, #afb8c1);
+  border-radius: var(--border-radius-sm, 6px);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-ring-primary, #0969da);
+  outline-offset: 2px;
+}
