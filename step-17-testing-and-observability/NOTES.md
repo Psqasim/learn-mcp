@@ -59,8 +59,7 @@ It is a text search, so it does not catch an indirect way round a rule; the head
 ## Checks
 
 - All 460 tests in 30 files pass on the real Neon test databases.
-- The same 460 tests pass in CI on its own Postgres: [run 48120041819](https://github.com/Psqasim/learn-mcp/actions/runs/48120041819), commit d12684c, about three minutes.
-- Two tests added after that run (failure logs carry no error message) pass locally with the rest of `test/observability.test.ts`.
+- CI runs 462 tests in 30 files on its own Postgres (the same suite plus two for failure logs): [run 48128381194](https://github.com/Psqasim/learn-mcp/actions/runs/48128381194), commit ec6459a, about two minutes.
 - In a copy holding only the files to be committed: a clean install, the typecheck, the architecture check and the retrieval eval pass.
 - The architecture check was seen failing, as shown above.
 
