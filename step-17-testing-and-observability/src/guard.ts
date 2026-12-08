@@ -3,7 +3,7 @@
 //   - every call is written to the audit log, and a changing one is written
 //     before it runs, so it never runs unlogged;
 //   - every successful result says that record text is data, not instructions.
-import { inSpan, logEvent } from "./observe";
+import { errorClass, inSpan, logEvent } from "./observe";
 import { ProtocolError, requireScopes, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { forTenant } from "./db";
 import { WRITE_SCOPE } from "./scopes";
@@ -37,7 +37,7 @@ async function record(tenant: TenantContext, tool: string, outcome: Outcome): Pr
       db.query(AUDIT_SQL.add, [tenant.orgId, tenant.userId, tool, outcome, tenant.requestId]),
     );
   } catch (error) {
-    console.error(`Audit log failed (request ${tenant.requestId}):`, error instanceof Error ? error.message : error);
+    console.error(`Audit log failed (request ${tenant.requestId}):`, errorClass(error));
     return false;
   }
   return true;

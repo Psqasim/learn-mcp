@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { inSpan } from "./observe";
+import { errorClass, inSpan } from "./observe";
 import { Client } from "pg";
 import type { TenantContext, Tier } from "./tenant";
 
@@ -38,7 +38,7 @@ export async function withDb<T>(tier: Tier, work: (db: Client) => Promise<T>): P
   // pg emits "error" when an idle connection drops. Without a listener that
   // becomes an unhandled error that crashes the request; with one it is
   // logged (the message only, never the connection string or any row).
-  client.on("error", (error) => console.error("Postgres connection error:", error.message));
+  client.on("error", (error) => console.error("Postgres connection error:", errorClass(error)));
 
   await client.connect();
   try {

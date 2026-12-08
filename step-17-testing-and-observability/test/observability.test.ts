@@ -1,6 +1,8 @@
 // Step 17: what the server writes about itself, and what it must never write.
 import { exports } from "cloudflare:workers";
+import { Client } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { errorClass } from "../src/observe";
 import type { TenantContext } from "../src/tenant";
 import { callOnce, signedInAs } from "./mcp-client";
 
@@ -53,5 +55,24 @@ describe("structured logs", () => {
       expect.objectContaining({ method: "tools/call", name: "list_orders", status: 401 }),
     ]);
     expect(log.lines.join("\n")).not.toContain("not-a-real-token");
+  });
+});
+
+describe("failures", () => {
+  it("are logged by class and code, never by message", () => {
+    const failed = Object.assign(new Error(`duplicate key value (name)=(${SECRET_TEXT})`), { code: "23505" });
+    expect(errorClass(failed)).toBe("Error 23505");
+    expect(errorClass(new TypeError(SECRET_TEXT))).toBe("TypeError");
+    expect(errorClass(Object.assign(new Error("x"), { code: SECRET_TEXT }))).toBe("Error");
+    expect(errorClass(SECRET_TEXT)).toBe("UnknownError");
+  });
+
+  it("keep the message out of a tool call's log when the database fails", async () => {
+    const log = capture();
+    vi.spyOn(Client.prototype, "query").mockRejectedValue(new Error(`bad value ${SECRET_TEXT}`));
+    const result = await callOnce(signedInAs(WHO), "list_orders", {});
+    expect(result.isError).toBe(true);
+    expect(log.lines.join("\n")).toContain("Sales database error: Error");
+    expect(log.lines.join("\n")).not.toContain(SECRET_TEXT);
   });
 });

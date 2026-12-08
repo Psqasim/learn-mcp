@@ -12,6 +12,7 @@
 import { forTenant } from "./db";
 import { importMessageSchema, IMPORT_SQL, importRows, type ImportMessage } from "./imports";
 import { companyTier, resolveTenant } from "./tenant";
+import { errorClass } from "./observe";
 
 export const STOPPED_NOT_ALLOWED =
   "Stopped: the person who started this import is no longer an admin of the company. Rows not yet imported were left out.";
@@ -69,7 +70,7 @@ export async function consumeImports(batch: MessageBatch<unknown>, env: Env): Pr
     } catch (error) {
       console.error(
         `Import batch failed (request ${parsed.data.requestId}):`,
-        error instanceof Error ? error.message : error,
+        errorClass(error),
       );
       message.retry({ delaySeconds: Math.min(10 * message.attempts ** 2, 900) });
     }

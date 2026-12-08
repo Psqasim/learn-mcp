@@ -10,6 +10,7 @@ import { requestPublish } from "./events";
 import { createOrder, OrderRejected, type CreatedOrder } from "./orders";
 import { tenantObjectName, type TenantContext } from "./tenant";
 import { MAX_DRAFT_ITEMS, MAX_QUANTITY, WRITES_PER_MINUTE, type Draft } from "./user-state";
+import { errorClass } from "./observe";
 
 // This caller's object, named from the verified ids only.
 export function userState(tenant: TenantContext) {
@@ -34,7 +35,7 @@ export async function rateLimit(tenant: TenantContext) {
   try {
     result = await userState(tenant).takeWrite();
   } catch (error) {
-    console.error("Rate limit error:", error instanceof Error ? error.message : error);
+    console.error("Rate limit error:", errorClass(error));
     return toolError("Writes are temporarily unavailable. Wait a moment and try again. Nothing was changed.");
   }
   return result.allowed
@@ -235,7 +236,7 @@ export function registerDraftTools(server: McpServer, tenant: TenantContext): vo
               "list_orders, then call clear_draft before starting another order.",
           );
         }
-        console.error("Sales database error:", error instanceof Error ? error.message : error);
+        console.error("Sales database error:", errorClass(error));
         return toolError("The sales database is temporarily unavailable. Your draft is kept: try again in a moment.");
       }
 
@@ -246,7 +247,7 @@ export function registerDraftTools(server: McpServer, tenant: TenantContext): vo
         await state.finishSubmit(orderNumber);
       } catch (error) {
         // The order is saved; a leftover draft can't be recorded twice.
-        console.error("Draft cleanup failed:", error instanceof Error ? error.message : error);
+        console.error("Draft cleanup failed:", errorClass(error));
         cleared = false;
       }
       const lines = created.lines.map((line) => `- ${line.quantity} x ${line.product} = ${line.line_total}`);

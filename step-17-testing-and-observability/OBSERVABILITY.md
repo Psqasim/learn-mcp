@@ -28,7 +28,7 @@ npx wrangler tail learn-mcp-step-17 --format pretty
 | `tool_call` | tool, org, user, requestId, durationMs, result, errorType |
 | `queue_batch` | queue, messages, durationMs |
 
-Never an argument, a result, a name, an email, a token or a secret. `errorType` is the error's class, not its message. `test/observability.test.ts` checks this.
+Never an argument, a result, a name, an email, a token or a secret. `errorType` is the error's class, not its message. Failure lines written with `console.error` follow the same rule: `errorClass()` in `src/observe.ts` keeps the class and the short error code and drops the message. `test/observability.test.ts` checks this.
 
 ## Limits
 

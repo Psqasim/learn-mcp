@@ -7,7 +7,7 @@
 //
 // The task is the building of the report. Once the figures are ready the task
 // is completed; publishing them is step 13's separate admin approval.
-import { inSpan } from "./observe";
+import { errorClass, inSpan } from "./observe";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { ProtocolError, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
@@ -58,7 +58,7 @@ const progress = (step: string): string => {
 async function load(tenant: TenantContext, taskId: string): Promise<StatusRow> {
   if (!z.uuid().safeParse(taskId).success) throw notFound();
   const row = await findReport(tenant, taskId).catch((error: unknown) => {
-    console.error("Sales database error:", error instanceof Error ? error.message : error);
+    console.error("Sales database error:", errorClass(error));
     throw new ProtocolError(-32603, UNAVAILABLE);
   });
   if (!row) throw notFound();
@@ -167,7 +167,7 @@ export function registerTasks(server: McpServer, tenant: TenantContext): void {
           (await env.SALES_REPORT.get(row.report_id)).terminate(),
         );
       } catch (error) {
-        console.error("Workflow could not be terminated:", error instanceof Error ? error.message : error);
+        console.error("Workflow could not be terminated:", errorClass(error));
       }
     }
     return {};

@@ -1,6 +1,6 @@
 // The report tools: start a run (it answers at once), ask where it is, and
 // approve it. The long work is in report-workflow.ts.
-import { inSpan } from "./observe";
+import { errorClass, inSpan } from "./observe";
 import { confirmAction, confirmationToken } from "./confirm";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
@@ -93,7 +93,7 @@ export async function startReport(
       db.query(REPORT_SQL.insert, [tenant.orgId, reportId, tenant.userId, period.from, period.to, needsConfirmation]),
     );
   } catch (error) {
-    console.error("Sales database error:", error instanceof Error ? error.message : error);
+    console.error("Sales database error:", errorClass(error));
     return { error: `${UNAVAILABLE} No report was started.` };
   }
 
@@ -102,7 +102,7 @@ export async function startReport(
       env.SALES_REPORT.create({ id: reportId, params: { ...tenantEnvelope(tenant), reportId } }),
     );
   } catch (error) {
-    console.error("Workflow start failed:", error instanceof Error ? error.message : error);
+    console.error("Workflow start failed:", errorClass(error));
     // If this fails too, get_report_status shows it failed after a few minutes.
     await forTenant(tenant, (db) =>
       db.query(REPORT_SQL.end, [tenant.orgId, reportId, "failed", "The report could not be started."]),
@@ -224,7 +224,7 @@ export function registerReportTools(server: McpServer, tenant: TenantContext): v
       try {
         row = await findReport(tenant, reportId ?? null);
       } catch (error) {
-        console.error("Sales database error:", error instanceof Error ? error.message : error);
+        console.error("Sales database error:", errorClass(error));
         return toolError(UNAVAILABLE);
       }
       if (!row) return toolError(NOT_FOUND);
@@ -260,7 +260,7 @@ export function registerReportTools(server: McpServer, tenant: TenantContext): v
       try {
         row = await findReport(tenant, reportId);
       } catch (error) {
-        console.error("Sales database error:", error instanceof Error ? error.message : error);
+        console.error("Sales database error:", errorClass(error));
         return toolError(UNAVAILABLE);
       }
       if (!row) return toolError(NOT_FOUND);
@@ -284,7 +284,7 @@ export function registerReportTools(server: McpServer, tenant: TenantContext): v
           payload: { approverId: tenant.userId, requestId: tenant.requestId },
         }));
       } catch (error) {
-        console.error("Approval could not be sent:", error instanceof Error ? error.message : error);
+        console.error("Approval could not be sent:", errorClass(error));
         return toolError("The approval could not be sent. Wait a moment, check get_report_status, then try again.");
       }
       const text = `Approval sent for report ${reportId}. Check get_report_status to confirm it was published.`;

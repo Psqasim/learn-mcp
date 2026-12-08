@@ -1,6 +1,6 @@
-# Step 17 notes
-
 Live server: https://learn-mcp-step-17.psqasim2.workers.dev/mcp
+
+# Step 17 notes
 
 How the server is tested is in [TESTING.md](TESTING.md), where to look when something breaks in [OBSERVABILITY.md](OBSERVABILITY.md), the boundaries in [ARCHITECTURE.md](ARCHITECTURE.md), and the eval results in [evals/manual-results.md](evals/manual-results.md).
 
@@ -33,7 +33,7 @@ The Neon branch is shared because the free plan's branch limit is reached. This 
 
 ## Evals: manual pass only
 
-The Claude API account has no credits, so there is no automated run. All 30 prompts were typed into claude.ai and ChatGPT instead; which tool ran was read from the server's audit log.
+The Claude API account has no credits, so there is no automated run. All 30 prompts were typed into claude.ai and ChatGPT instead; which tool ran was read from the server's audit log. Neither it nor the logs hold argument values, so the manual pass grades the tool and the widget, not the arguments; `evals/prompts.json` lists the expected arguments for the automated run.
 
 | Client | First pass | Final |
 | --- | --- | --- |
@@ -59,6 +59,8 @@ It is a text search, so it does not catch an indirect way round a rule; the head
 ## Checks
 
 - All 460 tests in 30 files pass on the real Neon test databases.
+- The same 460 tests pass in CI on its own Postgres: [run 48120041819](https://github.com/Psqasim/learn-mcp/actions/runs/48120041819), commit d12684c, about three minutes.
+- Two tests added after that run (failure logs carry no error message) pass locally with the rest of `test/observability.test.ts`.
 - In a copy holding only the files to be committed: a clean install, the typecheck, the architecture check and the retrieval eval pass.
 - The architecture check was seen failing, as shown above.
 
@@ -76,6 +78,9 @@ The first run used the Neon test databases and was cancelled at its 45-minute li
 | `claude-invite-request.png` | the question before an invitation |
 | `eval-results.png` | the manual pass results table |
 | `trace.png` | a trace of `tool invite_member` with its database transactions |
+| `ci-pass.png` | the green CI run |
+| `logs.png` | Workers Logs for the last 24 hours, with a `tool` column naming each call (the search suggestions are open above it) |
+| `metrics.png` | the Worker's metrics for the last 24 hours: 267 invocations, 0 errors |
 
 ## Done when
 

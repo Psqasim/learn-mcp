@@ -17,6 +17,7 @@ import { EVENT_NAMES, EVENT_SQL, EVENTS, occurrence, requestPublish, type EventN
 import { tenantObjectName, type TenantContext } from "./tenant";
 import { MAX_SUBSCRIPTIONS } from "./user-state";
 import { destinationProblem, urlProblem, validSecret, verifyEndpoint } from "./webhooks";
+import { errorClass } from "./observe";
 
 export const EVENTS_EXTENSION = "io.modelcontextprotocol/events";
 
@@ -210,7 +211,7 @@ export function registerEvents(server: McpServer, tenant: TenantContext): void {
           (await db.query<EventRow>(EVENT_SQL.recent, [tenant.orgId, name ?? null, count ?? 10])).rows.map(occurrence),
         );
       } catch (error) {
-        console.error("Sales database error:", error instanceof Error ? error.message : error);
+        console.error("Sales database error:", errorClass(error));
         return {
           isError: true,
           content: [{ type: "text" as const, text: "Events are temporarily unavailable. Try again in a moment." }],

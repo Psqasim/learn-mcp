@@ -7,7 +7,7 @@
 // An event carries just enough to act on, never a whole record: no email,
 // address or order lines. The model asks a tool for more. A customer name is
 // text someone typed, so every reader treats event data as data.
-import { inSpan } from "./observe";
+import { errorClass, inSpan } from "./observe";
 import { env } from "cloudflare:workers";
 import type { Client } from "pg";
 import { z } from "zod";
@@ -116,6 +116,6 @@ export async function requestPublish(tenant: TenantContext): Promise<void> {
       env.EVENTS_QUEUE.send({ kind: "publish", ...tenantEnvelope(tenant) }),
     );
   } catch (error) {
-    console.error("Events not queued yet:", error instanceof Error ? error.message : error);
+    console.error("Events not queued yet:", errorClass(error));
   }
 }

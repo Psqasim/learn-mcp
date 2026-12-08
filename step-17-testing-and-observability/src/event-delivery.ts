@@ -10,7 +10,7 @@
 // Subscriptions live per user, so fanning out asks each member's object. The
 // members come from D1 at that moment: someone removed from the company is
 // simply not asked, and "deliver" checks again before it sends.
-import { inSpan } from "./observe";
+import { errorClass, inSpan } from "./observe";
 import { z } from "zod";
 import { forTenant } from "./db";
 import { EVENT_NAMES, EVENT_SQL, occurrence, type EventRow } from "./events";
@@ -137,7 +137,7 @@ export async function consumeEvents(batch: MessageBatch<unknown>, env: Env): Pro
       if (done) message.ack();
       else retryLater(message, parsed.data.requestId);
     } catch (error) {
-      console.error(`Event message failed (request ${parsed.data.requestId}):`, error instanceof Error ? error.message : error);
+      console.error(`Event message failed (request ${parsed.data.requestId}):`, errorClass(error));
       retryLater(message, parsed.data.requestId);
     }
   }

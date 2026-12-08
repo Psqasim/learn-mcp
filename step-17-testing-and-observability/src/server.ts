@@ -46,6 +46,7 @@ import {
   QUESTIONS,
   type Row,
 } from "./sales";
+import { errorClass } from "./observe";
 
 // One place for errors, so every failure tells the model what to do next.
 function toolError(message: string) {
@@ -59,7 +60,7 @@ function toolError(message: string) {
 // and 28 (a refused login) mean the server is set up wrong, and waiting won't
 // fix that. Anything else (a dropped connection, a timeout) is worth a retry.
 function databaseError(error: unknown) {
-  console.error("Sales database error:", error instanceof Error ? error.message : error);
+  console.error("Sales database error:", errorClass(error));
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === "string" && /^(42|3F|28)/.test(code)) {
     return toolError(
@@ -822,7 +823,7 @@ export function createServer(tenant: TenantContext): McpServer {
 
   // The model's reply to the question could not be made: tell it what to do.
   function searchUnavailable(error: unknown) {
-    console.error("Embedding error:", error instanceof Error ? error.message : error);
+    console.error("Embedding error:", errorClass(error));
     return toolError("Search is temporarily unavailable. Wait a moment and try again.");
   }
 

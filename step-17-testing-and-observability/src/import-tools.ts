@@ -1,5 +1,5 @@
 // The import tools: start an import (it answers at once) and ask how it went.
-import { inSpan } from "./observe";
+import { errorClass, inSpan } from "./observe";
 import { confirmAction, confirmationToken, SERVER_CONFIRMS } from "./confirm";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
@@ -76,7 +76,7 @@ export function registerImportTools(server: McpServer, tenant: TenantContext): v
           db.query(IMPORT_SQL.insert, [tenant.orgId, importId, tenant.userId, rows.length]),
         );
       } catch (error) {
-        console.error("Sales database error:", error instanceof Error ? error.message : error);
+        console.error("Sales database error:", errorClass(error));
         return toolError(`${UNAVAILABLE} Nothing was imported.`);
       }
 
@@ -90,7 +90,7 @@ export function registerImportTools(server: McpServer, tenant: TenantContext): v
         // One call for the whole file, not one per message.
         await inSpan("queue.send imports", { messages: messages.length }, () => env.ORDER_IMPORTS.sendBatch(messages));
       } catch (error) {
-        console.error("Queue send failed:", error instanceof Error ? error.message : error);
+        console.error("Queue send failed:", errorClass(error));
         // Stop it, so anything that did reach the queue is not imported later.
         // If this fails too, get_import_status reports it incomplete in time.
         const reason = "Stopped: the file could not be queued.";
@@ -144,7 +144,7 @@ export function registerImportTools(server: McpServer, tenant: TenantContext): v
           return { status, failures };
         });
       } catch (error) {
-        console.error("Sales database error:", error instanceof Error ? error.message : error);
+        console.error("Sales database error:", errorClass(error));
         return toolError(UNAVAILABLE);
       }
       // The same words for an unknown ID and for someone else's import.
