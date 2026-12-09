@@ -110,7 +110,7 @@ function rowsAsText(rows: Row[]): string {
 // strict, so a call with an extra argument (say, org_id) is refused instead
 // of silently dropped: the model learns the company is not its to choose.
 export function createServer(tenant: TenantContext): McpServer {
-  const server = new McpServer({ name: "learn-mcp-step-18", version: "0.18.0" });
+  const server = new McpServer({ name: "learn-mcp-step-18", version: "0.18.1" });
 
   // Before any tool: write scope, audit log and the data-not-instructions note.
   guardTools(server, tenant);

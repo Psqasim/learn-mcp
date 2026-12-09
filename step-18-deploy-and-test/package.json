@@ -1,6 +1,6 @@
 {
   "name": "learn-mcp-step-18",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,6 +17,8 @@
     "d1:migrate:production": "wrangler d1 migrations apply DB --remote",
     "migrate:staging": "node --env-file=.dev.vars.staging scripts/migrate.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "isolation:staging": "node --env-file=.dev.vars.staging scripts/isolation-check.mjs",
+    "signoff": "node scripts/check-signoff.mjs",
     "migrate": "node --env-file=.dev.vars scripts/migrate.mjs",
     "migrate:step08": "node --env-file=.dev.vars.step08 scripts/migrate.mjs",
     "migrate:test": "node --env-file=.dev.vars.test scripts/migrate.mjs",

@@ -77,7 +77,7 @@ For each: the question must come from the **server** (a form or a typed word), t
 
 ## Isolation between companies and between environments
 
-Do these on staging before every production release.
+Do these on staging before every production release. Rows 36 to 40 by hand in the two clients; the pipeline also runs `npm run isolation:staging` against the staging database for the same rules at the database level (see RELEASE.md).
 
 | # | Check | Expect | Result |
 | --- | --- | --- | --- |
@@ -96,3 +96,5 @@ One read with a widget (row 1 or 3), one policy question (row 7), and one confir
 ## Recording a result
 
 Write the date, the environment, the version (`GET /` is not exposed: use `npx wrangler deployments list` and the version in `package.json`) and any difference between Claude and ChatGPT in `NOTES.md`. A box that stays empty is a failed release, not a skipped check.
+
+When the pass is complete for a version, record it: set `RELEASE_SIGNOFF_VERSION` in the production environment (RELEASE.md, step 3). The production job refuses to run without it.

@@ -4,16 +4,22 @@
 #               typecheck, retrieval question set, and the whole test suite
 #               (cross-tenant tests included) on a throwaway Postgres.
 #   staging     only on main, only after `check` passes: deploys the staging
-#               Worker, applies its D1 migrations, smoke-tests it, and runs the
-#               tool-choice evals against it when an Anthropic key is set.
+#               Worker, applies its D1 migrations, smoke-tests it, checks tenant
+#               isolation on staging's own database, and runs the tool-choice
+#               evals against it when an Anthropic key is set.
 #   production  only after `staging` passes AND a person approves: the job is
 #               tied to the GitHub Environment "production", which requires a
-#               reviewer. Then it deploys, migrates D1 and smoke-tests.
+#               reviewer. Its first step refuses to go on unless the reviewer
+#               has recorded the manual pass for this version (variable
+#               RELEASE_SIGNOFF_VERSION). Then it deploys, migrates D1 and
+#               smoke-tests.
 #
 # Secrets live in GitHub Environments, not in the repository:
-#   staging:     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   staging:     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
+#                STAGING_APP_DATABASE_URL (the connector role, staging database)
 #                (optional, for the eval gate: ANTHROPIC_API_KEY, EVAL_MCP_TOKEN)
-#   production:  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   production:  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the
+#                variable RELEASE_SIGNOFF_VERSION
 # Neon schema migrations are NOT run here: the owner connection string stays on
 # the developer's machine (RELEASE.md, step 2).
 name: step-18
@@ -111,13 +117,22 @@ jobs:
         run: npm run deploy:staging
       - name: Smoke test staging
         run: npm run smoke -- "$STAGING_URL"
+      - name: Tenant isolation on staging's own database
+        # Two companies, as the connector role the staging Worker uses, in a
+        # transaction that is rolled back. Fails (never skips) when its secret is
+        # missing, so this gate cannot quietly turn into a pass.
+        env:
+          STAGING_APP_DATABASE_URL: ${{ secrets.STAGING_APP_DATABASE_URL }}
+          STAGING_ORG_A: igf3ys4V4XCg8FhEgtDpdgoGoSbRV3R3
+          STAGING_ORG_B: EKF5pWGzgTLc2iGDpy5nq4MknxGb7ggq
+        run: node scripts/isolation-check.mjs
       - name: Tool-choice evals against staging (blocks the release below 90 percent)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           EVAL_MCP_TOKEN: ${{ secrets.EVAL_MCP_TOKEN }}
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$EVAL_MCP_TOKEN" ]; then
-            echo "::warning::No Anthropic key or eval token in this environment: the automated evals were skipped. Run the manual pass in TEST-PLAN.md before approving production."
+            echo "::warning::No Anthropic key or eval token in this environment: the automated evals were skipped. The production job will not run until RELEASE_SIGNOFF_VERSION records the manual pass in TEST-PLAN.md for this version."
             exit 0
           fi
           EVAL_MCP_URL="$STAGING_URL/mcp" npm run evals
@@ -145,6 +160,10 @@ jobs:
           cache: npm
           cache-dependency-path: step-18-deploy-and-test/package-lock.json
       - run: npm ci
+      - name: Release sign-off (the manual pass on staging is recorded for this version)
+        env:
+          RELEASE_SIGNOFF_VERSION: ${{ vars.RELEASE_SIGNOFF_VERSION }}
+        run: npm run signoff
       - name: Apply D1 migrations to production
         run: npm run d1:migrate:production
       - name: Deploy to production

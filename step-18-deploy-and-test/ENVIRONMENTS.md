@@ -26,7 +26,7 @@ Neon's free plan allows 10 branches per project and all 10 are used by earlier s
 
 Four per Worker, set with `wrangler secret put <NAME>` (add `--env staging` for staging), never in a file in the repo: `BETTER_AUTH_SECRET` (a different value in each environment, so a token from one is worthless in the other), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `REQUEST_STATE_KEY` (also different).
 
-The pipeline's own secrets live in GitHub **Environments** (Settings, Environments), one set per environment: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The token should be an API token limited to this account's Workers, D1, KV, Queues and Hyperdrive, not the global key. The production environment has a required reviewer, which is the manual approval.
+The pipeline's own secrets live in GitHub **Environments** (Settings, Environments), one set per environment: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; staging also has `STAGING_APP_DATABASE_URL` (the connector role's string for the staging database, for the isolation check), and production has the variable `RELEASE_SIGNOFF_VERSION` (the sign-off of the manual pass, set by the reviewer before approving). The token should be an API token limited to this account's Workers, D1, KV, Queues and Hyperdrive, not the global key. The production environment has a required reviewer, which is the manual approval.
 
 ## Custom domain
 
