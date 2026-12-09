@@ -1,0 +1,75 @@
+form {
+  display: grid;
+  gap: 10px;
+  max-width: 560px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field > span,
+legend {
+  color: var(--color-text-secondary, #59636e);
+  font-weight: var(--font-weight-medium, 500);
+}
+
+fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-secondary, #d0d7de);
+  border-radius: var(--border-radius-md, 8px);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1fr 96px auto;
+  gap: 6px;
+}
+
+.line select,
+.field select,
+.field input {
+  min-width: 0;
+}
+
+.total {
+  margin: 0;
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.problems {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-text-secondary, #59636e);
+}
+
+.primary {
+  justify-self: start;
+  font-weight: var(--font-weight-semibold, 600);
+  background: var(--color-background-inverse, #1f2328);
+  color: var(--color-text-inverse, #ffffff);
+  border-color: transparent;
+}
+
+.saved {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.saved li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

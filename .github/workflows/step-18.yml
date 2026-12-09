@@ -1,0 +1,153 @@
+# Step 18: test, then staging, then production.
+#
+#   check       every push that touches this step: architecture check,
+#               typecheck, retrieval question set, and the whole test suite
+#               (cross-tenant tests included) on a throwaway Postgres.
+#   staging     only on main, only after `check` passes: deploys the staging
+#               Worker, applies its D1 migrations, smoke-tests it, and runs the
+#               tool-choice evals against it when an Anthropic key is set.
+#   production  only after `staging` passes AND a person approves: the job is
+#               tied to the GitHub Environment "production", which requires a
+#               reviewer. Then it deploys, migrates D1 and smoke-tests.
+#
+# Secrets live in GitHub Environments, not in the repository:
+#   staging:     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#                (optional, for the eval gate: ANTHROPIC_API_KEY, EVAL_MCP_TOKEN)
+#   production:  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Neon schema migrations are NOT run here: the owner connection string stays on
+# the developer's machine (RELEASE.md, step 2).
+name: step-18
+
+on:
+  push:
+    paths:
+      - "step-18-deploy-and-test/**"
+      - ".github/workflows/step-18.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time: a second push waits instead of racing the first.
+concurrency:
+  group: step-18-release
+  cancel-in-progress: false
+
+env:
+  STAGING_URL: https://learn-mcp-step-18-staging.psqasim2.workers.dev
+  PRODUCTION_URL: https://learn-mcp-step-18.psqasim2.workers.dev
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          # Not a secret: the database lives only as long as this job.
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: stockroom_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/stockroom_test?sslmode=disable
+      TEST_ENTERPRISE_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/stockroom_enterprise_test?sslmode=disable
+      TEST_APP_DATABASE_URL: postgres://stockroom_app:ci-only@localhost:5432/stockroom_test?sslmode=disable
+      TEST_ENTERPRISE_APP_DATABASE_URL: postgres://stockroom_app:ci-only@localhost:5432/stockroom_enterprise_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Architecture check
+        run: ./scripts/check-architecture.sh
+      - run: npm run typecheck
+      - name: Retrieval question set
+        run: npm run eval:retrieval:ci
+      - name: Prepare the test databases
+        run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "CREATE DATABASE stockroom_enterprise_test" \
+            -c "CREATE ROLE stockroom_app LOGIN NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD 'ci-only'" \
+            -c "CREATE ROLE neon_superuser NOLOGIN"
+      - name: Tests, including the cross-tenant suite
+        run: npm test -- --testTimeout=60000 --hookTimeout=60000
+
+  staging:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Apply D1 migrations to staging
+        run: npm run d1:migrate:staging
+      - name: Deploy to staging
+        run: npm run deploy:staging
+      - name: Smoke test staging
+        run: npm run smoke -- "$STAGING_URL"
+      - name: Tool-choice evals against staging (blocks the release below 90 percent)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_MCP_TOKEN: ${{ secrets.EVAL_MCP_TOKEN }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$EVAL_MCP_TOKEN" ]; then
+            echo "::warning::No Anthropic key or eval token in this environment: the automated evals were skipped. Run the manual pass in TEST-PLAN.md before approving production."
+            exit 0
+          fi
+          EVAL_MCP_URL="$STAGING_URL/mcp" npm run evals
+
+  production:
+    needs: staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Required reviewers on this environment are the manual approval.
+    environment:
+      name: production
+      url: ${{ env.PRODUCTION_URL }}/mcp
+    defaults:
+      run:
+        working-directory: step-18-deploy-and-test
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-18-deploy-and-test/package-lock.json
+      - run: npm ci
+      - name: Apply D1 migrations to production
+        run: npm run d1:migrate:production
+      - name: Deploy to production
+        run: npm run deploy:production
+      - name: Smoke test production
+        run: npm run smoke -- "$PRODUCTION_URL"
