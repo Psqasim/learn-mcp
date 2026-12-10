@@ -1,0 +1,33 @@
+.line {
+  display: grid;
+  grid-template-columns: 1fr 96px auto;
+  gap: 6px;
+}
+
+.line select {
+  min-width: 0;
+}
+
+.total {
+  margin: 0;
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.saved {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.saved li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
