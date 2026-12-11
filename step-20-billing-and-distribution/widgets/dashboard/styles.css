@@ -1,0 +1,11 @@
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.periods button[aria-pressed="true"] {
+  font-weight: var(--font-weight-semibold, 600);
+  background: var(--color-background-tertiary, #e5e9ee);
+  border-color: var(--color-ring-info, #0969da);
+}

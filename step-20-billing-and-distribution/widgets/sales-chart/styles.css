@@ -1,0 +1,57 @@
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.switch button[aria-pressed="true"] {
+  font-weight: var(--font-weight-semibold, 600);
+  background: var(--color-background-tertiary, #e5e9ee);
+  border-color: var(--color-ring-info, #0969da);
+}
+
+.bars {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+/* One row: the label and the figure on top, the bar under them, the counts last. */
+.bars li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: baseline;
+}
+
+.label {
+  overflow-wrap: anywhere;
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium, 500);
+  text-align: right;
+}
+
+.track {
+  grid-column: 1 / -1;
+  height: 10px;
+  background: var(--color-background-secondary, #f6f8fa);
+  border-radius: var(--border-radius-full, 999px);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--color-text-info, #0969da);
+  border-radius: var(--border-radius-full, 999px);
+}
+
+.meta {
+  grid-column: 1 / -1;
+}
