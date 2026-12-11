@@ -11,7 +11,7 @@ const FILE_NAME = /^\d{4}_[a-z0-9_]+\.sql$/;
 
 // Only the schemas our migrations create. A reset drops exactly these, so it
 // can never touch anything else in the database.
-const OUR_SCHEMAS = ["sales", "staging"];
+const OUR_SCHEMAS = ["sales", "staging", "billing"];
 
 // No db/migrations/ folder yet simply means no migrations yet.
 async function listFiles() {

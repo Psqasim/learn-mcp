@@ -97,7 +97,7 @@ describe("no company ever sees another company's sales", () => {
       expect(result.isError, question).toBeFalsy();
       expect(JSON.stringify(result), question).not.toContain("Zeta");
     }
-  }, 30_000); // ten calls, each opening its own connection to Neon
+  }, 90_000); // ten calls, each with its own connections to Neon (plan check included)
 
   it("company A's totals are its own: 148 orders, while company B has 149", async () => {
     const a = await callTool(asA, "answer_business_question", { question: "sales_summary" });

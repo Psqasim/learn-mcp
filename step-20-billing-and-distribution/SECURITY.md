@@ -1,4 +1,4 @@
-# Security: Stockroom sales assistant (step 16)
+# Security: Stockroom sales assistant (step 16, billing added in step 20)
 
 ## What we protect
 
@@ -20,7 +20,7 @@
 
 ## Where they can get in
 
-`/mcp` (tools, resources, skills, tasks, events), the sign-in and OAuth routes under `/api/auth/`, dynamic client registration, the invitation and consent pages, the widgets, the import and event queues, the report Workflow, the hourly cron, and outgoing webhooks.
+`/mcp` (tools, resources, skills, tasks, events), the sign-in and OAuth routes under `/api/auth/`, dynamic client registration, the invitation and consent pages, the widgets, the import and event queues, the report Workflow, the hourly cron, outgoing webhooks, and (step 20) the Stripe webhook at `/billing/webhook`.
 
 ## Risks, ranked, with the fix and the proof
 
@@ -41,6 +41,21 @@ Tests are in `test/`. "new" marks what step 16 added.
 | 11 | Secrets in logs, errors or results | Errors to the model carry no SQL or connection details; secrets are never logged | `security`: "keeps secrets out" (new) |
 | 12 | Abuse that runs up costs | 120 requests a minute per person (new), 20 writes a minute per person, 512 KB request limit counted on the bytes received (new), input length limits, 5 webhook subscriptions | `security`: "oversized request, and 429", "declares no length"; `draft`, `events` |
 | 13 | Nobody can say who did what | Append-only audit log of every tool call: user, tool, time, outcome; no arguments or results. A changing tool is logged before it runs and does not run if that fails (new) | `security`: "the audit log" |
+
+## Billing (step 20)
+
+| Risk | Fix | Test (`billing`) |
+| --- | --- | --- |
+| A forged or replayed webhook gives away a plan | HMAC signature over the raw body, 5-minute tolerance, live events refused, each event ID applied once | "refuses a bad signature", "applied once" |
+| A payment for one company changes another | The company comes from the session the server recorded, never from metadata; no company ID is sent to Stripe | "A's session changes only A" |
+| Events out of order bring a cancelled plan back | The plan keeps the time of the event that set it; older events are ignored; a cancellation seen before its payment is asked for again | "older event", "before its payment" |
+| Calls made at once pass the limit | One Durable Object per company counts them one at a time | "20 calls at once" |
+| Queued work finishes after a cancellation | The queue consumer and the Workflow re-read the plan before writing | "cancelled while work is queued" |
+| Someone other than an owner or admin buys | Role from D1, checked in the tool and again where the session is made | "refused to a member" |
+
+The webhook has no signed-in user, so forced row-level security would hide the session record. Two `SECURITY DEFINER` functions are the only way past it: `billing.company_for_session` and `billing.company_for_subscription`. Each takes one Stripe ID and returns one company ID. `data-matrix` fails if another such function appears.
+
+Secrets: `STRIPE_SECRET_KEY` (only a `sk_test_` key is accepted) and `STRIPE_WEBHOOK_SECRET`, set with `npx cf workers secrets update`, read only by `src/stripe.ts`.
 
 ## Who does what: roles and scopes
 
@@ -74,9 +89,9 @@ A scope limits the **app**; a role limits the **person**. Both must allow a call
 
 | Secret | Rotate by | Effect |
 | --- | --- | --- |
-| `REQUEST_STATE_KEY` | `openssl rand -hex 32`, then `wrangler secret put REQUEST_STATE_KEY` | confirmations in progress must be asked again |
-| `BETTER_AUTH_SECRET` | `wrangler secret put`, then empty the `jwks` table in D1 (its keys are encrypted with it) | everyone signs in again |
-| `GOOGLE_CLIENT_SECRET` | add a new secret in Google Cloud, `wrangler secret put`, delete the old one | none |
-| `stockroom_app` database password | change it in Neon, then `wrangler hyperdrive update` for both configs (this also affects steps that share them) | brief errors in between |
+| `REQUEST_STATE_KEY` | `openssl rand -hex 32`, then `npx cf workers secrets update REQUEST_STATE_KEY` | confirmations in progress must be asked again |
+| `BETTER_AUTH_SECRET` | `npx cf workers secrets update <NAME>`, then empty the `jwks` table in D1 (its keys are encrypted with it) | everyone signs in again |
+| `GOOGLE_CLIENT_SECRET` | add a new secret in Google Cloud, `npx cf workers secrets update <NAME>`, delete the old one | none |
+| `stockroom_app` database password | change it in Neon, then `npx cf hyperdrive update` for both configs (this also affects steps that share them) | brief errors in between |
 | Database owner connection string | reset in Neon and update the local git-ignored file | the Worker never holds it |
 | A webhook's secret | the client subscribes again with a new one | none |

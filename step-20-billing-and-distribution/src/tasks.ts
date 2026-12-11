@@ -7,13 +7,14 @@
 //
 // The task is the building of the report. Once the figures are ready the task
 // is completed; publishing them is step 13's separate admin approval.
+import { confirmationToken } from "./confirm";
 import { errorClass, inSpan } from "./observe";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { ProtocolError, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { forTenant } from "./db";
-import { requireWrite } from "./guard";
+import { CONFIRMATION_NEEDED, requireWrite } from "./guard";
 import { rateLimit } from "./draft-tools";
 import { describeReport, findReport, startReport, toolError, UNAVAILABLE, type StatusRow } from "./report-tools";
 import { CANCELLED, CONFIRMATION_EVENT } from "./report-workflow";
@@ -214,6 +215,7 @@ export function registerTasks(server: McpServer, tenant: TenantContext): void {
             .boolean()
             .optional()
             .describe("True only after the user has agreed to a report longer than a year."),
+          confirmationToken,
         })
         .strict(),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -234,7 +236,8 @@ export function registerTasks(server: McpServer, tenant: TenantContext): void {
       const tasks = declaresTasks(ctx);
       if (large && !tasks && confirm !== true) {
         const text =
-          `A report from ${period.from} to ${period.to} covers more than a year. Nothing was started. Ask the user ` +
+          `${CONFIRMATION_NEEDED} A report from ${period.from} to ${period.to} covers more than a year. Nothing was ` +
+          "started. Ask the user " +
           "to confirm, then call generate_sales_report again with the same dates and confirm set to true.";
         return { content: [{ type: "text" as const, text }] };
       }

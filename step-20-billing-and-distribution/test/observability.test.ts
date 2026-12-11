@@ -1,4 +1,5 @@
 // Step 17: what the server writes about itself, and what it must never write.
+import { BILLING_SQL } from "../src/billing";
 import { exports } from "cloudflare:workers";
 import { Client } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -43,7 +44,7 @@ describe("structured logs", () => {
 
   it("logs a request refused before any tool, without the token", async () => {
     const log = capture();
-    const response = await exports.default.fetch(
+    const response = await exports.default!.fetch(
       new Request("http://localhost:8787/mcp", {
         method: "POST",
         headers: { authorization: "Bearer not-a-real-token", "mcp-method": "tools/call", "mcp-name": "list_orders" },
@@ -69,10 +70,24 @@ describe("failures", () => {
 
   it("keep the message out of a tool call's log when the database fails", async () => {
     const log = capture();
-    vi.spyOn(Client.prototype, "query").mockRejectedValue(new Error(`bad value ${SECRET_TEXT}`));
+    // The plan check (step 20) works; everything the tool itself runs fails.
+    const real = Client.prototype.query as (...args: unknown[]) => Promise<unknown>;
+    vi.spyOn(Client.prototype, "query").mockImplementation(function (this: Client, ...args: unknown[]) {
+      const sql = String(args[0]);
+      if (sql === BILLING_SQL.plan || /^(BEGIN|COMMIT|ROLLBACK|SELECT set_config)/.test(sql)) return real.apply(this, args);
+      return Promise.reject(new Error(`bad value ${SECRET_TEXT}`));
+    } as never);
     const result = await callOnce(signedInAs(WHO), "list_orders", {});
     expect(result.isError).toBe(true);
     expect(log.lines.join("\n")).toContain("Sales database error: Error");
+    expect(log.lines.join("\n")).not.toContain(SECRET_TEXT);
+  });
+
+  it("run nothing when the plan can't be checked", async () => {
+    const log = capture();
+    vi.spyOn(Client.prototype, "query").mockRejectedValue(new Error(`bad value ${SECRET_TEXT}`));
+    const result = await callOnce(signedInAs(WHO), "list_orders", {});
+    expect(result.content[0].text).toContain("plan can't be checked");
     expect(log.lines.join("\n")).not.toContain(SECRET_TEXT);
   });
 });

@@ -14,6 +14,7 @@ export const SALES_CHART_URI = "ui://stockroom/sales-chart.html";
 export const ORDER_FORM_URI = "ui://stockroom/order-form-3.html";
 export const TASK_STATUS_URI = "ui://stockroom/task-status.html";
 export const DASHBOARD_URI = "ui://stockroom/dashboard.html";
+export const PLAN_URI = "ui://stockroom/plan-status.html";
 
 interface Widget {
   name: WidgetName;
@@ -46,6 +47,12 @@ const WIDGETS: Widget[] = [
     title: "Sales dashboard",
     uri: DASHBOARD_URI,
     description: "Panels of the company's sales for one period: key numbers, trend, top customers and products, recent orders, forecast.",
+  },
+  {
+    name: "plan-status",
+    title: "Plan and usage",
+    uri: PLAN_URI,
+    description: "The company's plan and how much of this month's limit is used.",
   },
   {
     name: "task-status",

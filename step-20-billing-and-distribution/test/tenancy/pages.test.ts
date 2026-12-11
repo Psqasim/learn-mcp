@@ -77,7 +77,7 @@ describe("judgeInvitation: an invitation link shows the company only to its invi
 
 describe("the routes refuse what they shouldn't serve", () => {
   it("an invitation link with no session asks to sign in and shows nothing about the company", async () => {
-    const response = await exports.default.fetch(
+    const response = await exports.default!.fetch(
       new Request("http://localhost:8787/invite/00000000-0000-4000-8000-000000000000"),
     );
     expect(response.status).toBe(200);
@@ -88,13 +88,13 @@ describe("the routes refuse what they shouldn't serve", () => {
 
   it("an /invite path that isn't an invitation id is a 404", async () => {
     for (const path of ["/invite/", "/invite/not-an-id", "/invite/00000000-0000-4000-8000-000000000000/extra"]) {
-      const response = await exports.default.fetch(new Request(`http://localhost:8787${path}`));
+      const response = await exports.default!.fetch(new Request(`http://localhost:8787${path}`));
       expect(response.status, path).toBe(404);
     }
   });
 
   it("the company picker without Better Auth's signed redirect offers no company", async () => {
-    const response = await exports.default.fetch(new Request("http://localhost:8787/select-company?client_id=x"));
+    const response = await exports.default!.fetch(new Request("http://localhost:8787/select-company?client_id=x"));
     const html = await response.text();
     expect(html).toContain("isn't valid");
     expect(html).not.toContain("data-company");

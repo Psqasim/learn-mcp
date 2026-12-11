@@ -2,9 +2,13 @@
 //   - a tool that changes something needs the write scope (HTTP 403 without);
 //   - every call is written to the audit log, and a changing one is written
 //     before it runs, so it never runs unlogged;
+//   - the company's plan and this month's usage are checked first (step 20),
+//     and a call that would use a large share of the month asks before it runs;
 //   - every successful result says that record text is data, not instructions.
 import { errorClass, inSpan, logEvent } from "./observe";
 import { ProtocolError, requireScopes, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
+import { chargeCall, LARGE_SHARE, type Charge } from "./billing";
+import { confirmAction } from "./confirm";
 import { forTenant } from "./db";
 import { WRITE_SCOPE } from "./scopes";
 import type { TenantContext } from "./tenant";
@@ -26,6 +30,11 @@ export const AUDIT_SQL = {
 };
 
 type Outcome = "started" | "ok" | "refused" | "asked" | "error";
+
+const NO_PLAN = "Your company's plan can't be checked right now, so nothing was done. Try again in a moment.";
+
+// The tools whose cost is large enough to be worth a question.
+const COSTLY_TOOLS = new Set(["start_sales_report", "generate_sales_report"]);
 
 const NOT_LOGGED = "The audit log is unavailable, so nothing was done. Try again in a moment.";
 
@@ -87,8 +96,37 @@ export function guardTools(server: McpServer, tenant: TenantContext): void {
         return { isError: true, content: [{ type: "text", text: NOT_LOGGED }] };
       }
       let outcome: Outcome = "error";
+      let charge: Charge | undefined;
       try {
-        const result = await handler(...args);
+        let input = args[0] as Record<string, unknown> | undefined;
+        const token = typeof input?.confirmationToken === "string" ? input.confirmationToken : undefined;
+        if (input && "confirmationToken" in input) input = { ...input, confirmationToken: undefined };
+        try {
+          charge = await chargeCall(tenant, name, input);
+        } catch (error) {
+          // The plan can't be checked, so nothing runs.
+          errorType = errorClass(error);
+          return { isError: true, content: [{ type: "text", text: NO_PLAN }] };
+        }
+        if (!charge.ok) {
+          outcome = "refused";
+          errorType = "plan_limit";
+          return { isError: true, content: [{ type: "text", text: charge.reason }] };
+        }
+        let result: Result | undefined;
+        if (COSTLY_TOOLS.has(name) && charge.units >= charge.limit * LARGE_SHARE) {
+          const asked = await confirmAction(tenant, args[1] as ServerContext, {
+            tool: name,
+            args: input,
+            summary:
+              `This report uses ${charge.units} of your company's ${charge.limit} units for this month ` +
+              `(${charge.limit - charge.used} would be left).`,
+            word: "RUN",
+            token,
+          });
+          if (asked) result = asked as Result;
+        }
+        result ??= await handler(...args);
         // A client without forms is asked through the result's text instead.
         const first = (result.content?.[0] as { text?: string } | undefined)?.text;
         if (result.resultType === "input_required" || first?.startsWith(CONFIRMATION_NEEDED)) outcome = "asked";
@@ -101,6 +139,8 @@ export function guardTools(server: McpServer, tenant: TenantContext): void {
         errorType = error instanceof Error ? error.name : typeof error;
         throw error;
       } finally {
+        // A call that did nothing doesn't count.
+        if (charge?.ok && outcome !== "ok") await charge.refund().catch(() => {});
         await record(tenant, name, outcome);
         log(outcome);
       }

@@ -19,12 +19,14 @@ import {
   type Cursor,
 } from "./reports";
 import { companyTier, resolveTenant } from "./tenant";
+import { planAllowsBackgroundWork } from "./billing";
 
 export const APPROVAL_EVENT = "report-approval";
 export const APPROVAL_TIMEOUT = "3 days";
 export const CONFIRMATION_EVENT = "report-confirmation";
 export const CONFIRMATION_TIMEOUT = "1 day";
 
+export const REFUSED_PLAN = "Refused: the company's plan no longer includes sales reports.";
 export const REFUSED_STARTER = "Refused: the person who started this report is no longer a member of the company.";
 export const REFUSED_APPROVER = "Refused: the person who approved it is no longer an admin of the company.";
 export const EXPIRED = "Nobody approved this report within 3 days, so it was not published. Start a new one.";
@@ -94,11 +96,15 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<Env, ReportParams> {
       if (!found) throw new NonRetryableError("No such report for this user.");
       if (!(await this.stillMember(params, userId))) {
         await this.end(params, "refused", REFUSED_STARTER);
-        return null;
+        return { refused: REFUSED_STARTER };
+      }
+      if (!(await this.paid(params))) {
+        await this.end(params, "refused", REFUSED_PLAN);
+        return { refused: REFUSED_PLAN };
       }
       return found;
     });
-    if (!request) return { outcome: "refused", reason: REFUSED_STARTER };
+    if ("refused" in request) return { outcome: "refused", reason: request.refused };
     if (request.cancelled) return { outcome: "cancelled", reason: CANCELLED };
     let { newestOrderId } = request;
     if (request.needsConfirmation) {
@@ -133,6 +139,10 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<Env, ReportParams> {
       if (!(await this.stillMember(params, userId))) {
         await this.end(params, "refused", REFUSED_STARTER);
         return { outcome: "refused", reason: REFUSED_STARTER };
+      }
+      if (!(await this.paid(params))) {
+        await this.end(params, "refused", REFUSED_PLAN);
+        return { outcome: "refused", reason: REFUSED_PLAN };
       }
       return this.inCompany(params, async (db): Promise<Outcome | null> => {
         const saved = await db.query(REPORT_SQL.save, [...key, JSON.stringify(report)]);
@@ -218,6 +228,12 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<Env, ReportParams> {
   private async inCompany<T>(params: ReportParams, work: Parameters<typeof forTenant<T>>[1]): Promise<T> {
     const tier = await companyTier(this.env.DB, params.orgId);
     return forTenant({ orgId: params.orgId, tier }, work);
+  }
+
+  // The company's plan, as it is now (step 20).
+  private async paid(params: ReportParams): Promise<boolean> {
+    const tier = await companyTier(this.env.DB, params.orgId);
+    return planAllowsBackgroundWork({ orgId: params.orgId, tier });
   }
 
   private async stillMember(params: ReportParams, userId: string): Promise<boolean> {

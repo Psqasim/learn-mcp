@@ -35,10 +35,10 @@ if (testDatabaseUrl) process.env.TEST_DATABASE_URL = testDatabaseUrl;
 if (testAppDatabaseUrl) process.env.TEST_APP_DATABASE_URL = testAppDatabaseUrl;
 if (testEnterpriseDatabaseUrl) process.env.TEST_ENTERPRISE_DATABASE_URL = testEnterpriseDatabaseUrl;
 if (testEnterpriseAppDatabaseUrl) process.env.TEST_ENTERPRISE_APP_DATABASE_URL = testEnterpriseAppDatabaseUrl;
-// The Hyperdrive bindings in tests: like wrangler dev, they connect straight
+// The Hyperdrive bindings in tests: like cf dev, they connect straight
 // to the database with a local connection string (no pool, no cache), here as
 // the connector role, so tests see exactly what the deployed Worker sees.
-// Setting them here also overrides the values wrangler would read from .env,
+// Setting them here also overrides the values cf would read from .env,
 // so a test can never reach the live databases.
 if (testAppDatabaseUrl) process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE = testAppDatabaseUrl;
 if (testEnterpriseAppDatabaseUrl) {
@@ -46,11 +46,11 @@ if (testEnterpriseAppDatabaseUrl) {
 }
 
 // Run the tests inside the real Workers runtime (workerd, via Miniflare),
-// using the same wrangler.jsonc that `wrangler dev` and `wrangler deploy` use.
+// using the same cloudflare.config.ts that `cf dev` and `cf deploy` use.
 export default defineConfig({
   plugins: [
     cloudflareTest(async () => ({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      config: true,
       // The AI binding (Workers AI) can only run on Cloudflare's network, so a
       // test would need a Cloudflare login and use real quota. Off: tests and
       // CI need no network and no login, and embed with the offline test
@@ -63,6 +63,9 @@ export default defineConfig({
           // The test embedder's scores are on a lower scale than the real
           // model's, so the abstain threshold for tests is lower too.
           POLICY_MIN_SIMILARITY: "0.3",
+          // Fake Stripe values: tests never call Stripe (fetch is stubbed).
+          STRIPE_SECRET_KEY: "sk_test_not_a_real_key",
+          STRIPE_WEBHOOK_SECRET: "whsec_test_not_a_real_secret",
           // Fake, test-only values for the auth secrets: tests never call Google.
           BETTER_AUTH_URL: "http://localhost:8787",
           BETTER_AUTH_SECRET: "test-only-secret-not-used-anywhere-real-0123456789",
@@ -78,7 +81,7 @@ export default defineConfig({
           // uses it to prove which companies' rows exist in each database at
           // all, past row-level security.
           TEST_ENTERPRISE_OWNER_DATABASE_URL: testEnterpriseDatabaseUrl ?? "",
-          // The same D1 migrations wrangler applies, so tests use the real auth schema.
+          // The same D1 migrations cf applies, so tests use the real auth schema.
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
         },
         // The real test databases on the Neon `step-08` branch, as the

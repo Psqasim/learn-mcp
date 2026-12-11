@@ -14,7 +14,7 @@ import { READ_SCOPE, WRITE_SCOPE } from "./scopes";
 // that Claude and ChatGPT send to /mcp. It holds no request data in memory,
 // so one instance per Worker copy is safe.
 
-// The public address of this Worker. Set in wrangler.jsonc, and overridden in
+// The public address of this Worker. Set in cloudflare.config.ts, and overridden in
 // .dev.vars for local work (http://localhost:8787).
 const BASE_URL = env.BETTER_AUTH_URL;
 

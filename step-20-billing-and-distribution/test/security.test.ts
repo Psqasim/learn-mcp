@@ -83,7 +83,7 @@ async function accessToken(claims: Record<string, unknown> = {}) {
 }
 
 function mcp(token: string, body: string, headers: Record<string, string> = {}) {
-  return exports.default.fetch(
+  return exports.default!.fetch(
     new Request(`${BASE}/mcp`, {
       method: "POST",
       headers: {
@@ -162,7 +162,7 @@ describe("tokens", () => {
     });
     const request = new Request(`${BASE}/mcp`, { method: "POST", body, duplex: "half" } as RequestInit);
     expect(request.headers.get("content-length")).toBeNull();
-    expect((await exports.default.fetch(request)).status).toBe(413);
+    expect((await exports.default!.fetch(request)).status).toBe(413);
   });
 
   it("never hands the user's token on to the MCP handler", async () => {

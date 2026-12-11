@@ -24,7 +24,7 @@ function mcpRequest(headers: Record<string, string> = {}): Request {
 
 describe("/mcp is behind sign-in", () => {
   it("answers a request with no token with 401 and a WWW-Authenticate discovery header", async () => {
-    const response = await exports.default.fetch(mcpRequest());
+    const response = await exports.default!.fetch(mcpRequest());
     expect(response.status).toBe(401);
     const challenge = response.headers.get("www-authenticate") ?? "";
     expect(challenge).toContain("Bearer");
@@ -32,7 +32,7 @@ describe("/mcp is behind sign-in", () => {
   });
 
   it("answers a garbage token with 401", async () => {
-    const response = await exports.default.fetch(mcpRequest({ authorization: "Bearer not-a-real-token" }));
+    const response = await exports.default!.fetch(mcpRequest({ authorization: "Bearer not-a-real-token" }));
     expect(response.status).toBe(401);
   });
 
@@ -49,12 +49,12 @@ describe("/mcp is behind sign-in", () => {
       .setExpirationTime("5m")
       .sign(privateKey);
 
-    const response = await exports.default.fetch(mcpRequest({ authorization: `Bearer ${forged}` }));
+    const response = await exports.default!.fetch(mcpRequest({ authorization: `Bearer ${forged}` }));
     expect(response.status).toBe(401);
   });
 
   it("publishes protected-resource metadata that points at our auth server", async () => {
-    const response = await exports.default.fetch("http://localhost:8787/.well-known/oauth-protected-resource/mcp");
+    const response = await exports.default!.fetch("http://localhost:8787/.well-known/oauth-protected-resource/mcp");
     expect(response.status).toBe(200);
     const metadata: { resource: string; authorization_servers: string[] } = await response.json();
     expect(metadata.resource).toBe("http://localhost:8787/mcp");
@@ -62,7 +62,7 @@ describe("/mcp is behind sign-in", () => {
   });
 
   it("serves the sign-in and consent pages without putting URL text into the HTML", async () => {
-    const signIn = await exports.default.fetch("http://localhost:8787/sign-in?x=<script>alert(1)</script>");
+    const signIn = await exports.default!.fetch("http://localhost:8787/sign-in?x=<script>alert(1)</script>");
     expect(signIn.status).toBe(200);
     const signInHtml = await signIn.text();
     expect(signInHtml).not.toContain("<script>alert(1)");
@@ -70,7 +70,7 @@ describe("/mcp is behind sign-in", () => {
     // relative path), so the OAuth flow continues to consent.
     expect(signInHtml).toContain('"/api/auth/oauth2/authorize?"');
 
-    const consent = await exports.default.fetch("http://localhost:8787/consent?client_id=<img src=x>");
+    const consent = await exports.default!.fetch("http://localhost:8787/consent?client_id=<img src=x>");
     const html = await consent.text();
     expect(html).not.toContain("<img src=x>");
     expect(consent.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");

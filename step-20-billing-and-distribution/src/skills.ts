@@ -4,8 +4,8 @@
 import { skillEntry, SkillsExtension, type Skill, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { getPlaybook, type Playbook } from "./playbook";
-import monthlyReview from "./skills/monthly-sales-review/SKILL.md";
-import salesDashboard from "./skills/sales-dashboard/SKILL.md";
+import monthlyReview from "./skills/monthly-sales-review/SKILL.md?raw";
+import salesDashboard from "./skills/sales-dashboard/SKILL.md?raw";
 import type { TenantContext } from "./tenant";
 
 export const REVIEW_URI = "skill://monthly-sales-review/SKILL.md";

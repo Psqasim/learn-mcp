@@ -85,3 +85,24 @@ export async function forTenant<T>(tenant: TenantScope, work: (db: Client) => Pr
     }
   }));
 }
+
+// A Stripe webhook arrives with no signed-in user, so no company can be set
+// and row-level security hides every row. Two database functions answer one
+// question each (migration 0019): which company is this session, or this
+// subscription, recorded against? The record lives in the company's own
+// database, so both are asked.
+const BILLING_LOOKUPS = {
+  session: "SELECT billing.company_for_session($1) AS org_id",
+  subscription: "SELECT billing.company_for_subscription($1) AS org_id",
+};
+
+export async function billingCompany(kind: keyof typeof BILLING_LOOKUPS, id: string): Promise<TenantScope | null> {
+  if (!id) return null;
+  for (const tier of ["shared", "enterprise"] as const) {
+    const orgId = await withDb(tier, async (db) =>
+      (await db.query<{ org_id: string | null }>(BILLING_LOOKUPS[kind], [id])).rows[0]?.org_id,
+    );
+    if (orgId) return { orgId, tier };
+  }
+  return null;
+}

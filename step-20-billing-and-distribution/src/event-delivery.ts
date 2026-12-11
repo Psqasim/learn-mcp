@@ -116,7 +116,7 @@ async function deliver(env: Env, message: Extract<EventMessage, { kind: "deliver
   return done;
 }
 
-// The queue allows 4 retries (wrangler.jsonc). After the last one the webhook
+// The queue allows 4 retries (cloudflare.config.ts). After the last one the webhook
 // is abandoned; the event stays readable by events/poll and list_recent_events.
 function retryLater(message: Message<unknown>, requestId: string): void {
   if (message.attempts > 4) console.error(`Gave up on an event message (request ${requestId})`);

@@ -20,7 +20,9 @@ const READABLE = [
 ];
 // The connector has no grant on these at all: they are the owner's history.
 const NOT_GRANTED = ["staging.order_lines_1nf", "staging.orders_2nf", "staging.products_2nf", "staging.order_lines_2nf"];
-const ALL_TABLES = [...READABLE, ...NOT_GRANTED];
+// Step 20's billing tables: company rows under the same policies.
+const BILLING = ["sales.company_plan", "sales.checkout_sessions", "sales.stripe_events"];
+const ALL_TABLES = [...READABLE, ...NOT_GRANTED, ...BILLING];
 
 async function errorCode(work: () => Promise<unknown>): Promise<string | undefined> {
   try {
@@ -62,11 +64,11 @@ describe("the policies themselves", () => {
     }
   });
 
-  it("no SECURITY DEFINER function and no view the connector could read past the policies with", async () => {
+  it("the only SECURITY DEFINER functions are the two webhook lookups, and there is no view", async () => {
     const found = await withDb("shared", async (db) => {
       const definers = await db.query(
         `SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-          WHERE n.nspname IN ('sales', 'staging', 'public') AND p.prosecdef`,
+          WHERE n.nspname IN ('sales', 'staging', 'billing', 'public') AND p.prosecdef ORDER BY 1`,
       );
       const views = await db.query(
         `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -74,7 +76,11 @@ describe("the policies themselves", () => {
       );
       return { definers: definers.rows, views: views.rows };
     });
-    expect(found).toEqual({ definers: [], views: [] });
+    // Each takes one Stripe id and returns one company id (migration 0019).
+    expect(found).toEqual({
+      definers: [{ proname: "company_for_session" }, { proname: "company_for_subscription" }],
+      views: [],
+    });
   });
 });
 

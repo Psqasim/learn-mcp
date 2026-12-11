@@ -1,6 +1,6 @@
-// Secrets aren't in wrangler.jsonc, so `wrangler types` can't see them.
+// Secrets aren't in cloudflare.config.ts, so `cf workers types` can't see them.
 // Declare their names here (never their values) so TypeScript knows they exist.
-// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+// Locally they come from .dev.vars; deployed, from `cf workers secrets update`.
 declare namespace Cloudflare {
   interface Env {
     BETTER_AUTH_SECRET: string;
@@ -14,7 +14,15 @@ declare namespace Cloudflare {
     // Set only by vitest.config.ts: the similarity threshold for the offline
     // test embedder. Not set on the deployed Worker (src/search.ts has a default).
     POLICY_MIN_SIMILARITY?: string;
+    // Stripe, test mode only. Read only by src/stripe.ts.
+    STRIPE_SECRET_KEY?: string;
+    STRIPE_WEBHOOK_SECRET?: string;
+    COMPANY_USAGE: DurableObjectNamespace<import("./company-usage").CompanyUsage>;
+    // The config binds these two by Worker name, which types them without their
+    // class. Naming the class here gives their methods and payload types.
+    USER_STATE: DurableObjectNamespace<import("./user-state").UserState>;
+    SALES_REPORT: Workflow<import("./report-workflow").ReportParams>;
     // No DATABASE_URL: the Worker reaches Neon only through the HYPERDRIVE
-    // binding (declared in wrangler.jsonc, so `wrangler types` adds it).
+    // binding (declared in cloudflare.config.ts, so `cf workers types` adds it).
   }
 }

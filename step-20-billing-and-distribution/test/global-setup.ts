@@ -72,6 +72,8 @@ function refuseNonTestDatabase(name: string, connectionString: string): void {
 //   plus two different shops that share the name "Twin Mart", and two
 //   products whose names differ only in letter case.
 const SEED_SQL = [
+  `INSERT INTO sales.company_plan (org_id, plan)
+   SELECT o, 'team' FROM unnest(ARRAY['org-a','org-b','org-writer','org-empty','org-x','org-limit','org-other','org-sec','org-sec-other']) AS o`,
   `SELECT sales.copy_demo_to('org-a')`,
   // A playbook for org-a, so query-check has a row to compare.
   `INSERT INTO sales.company_playbook (org_id, sales_targets, updated_by) VALUES ('org-a', 'seed target', 'test-seed')`,
@@ -133,7 +135,13 @@ const SEED_SQL = [
            'Sugar 1kg', 'Grocery', '160.00', '4')`,
 ];
 
+// Step 20: the other test files make far more calls than the Free plan allows,
+// so their companies are on Team. test/billing.test.ts uses its own companies.
+const onTeam = (orgs: string[]) =>
+  `INSERT INTO sales.company_plan (org_id, plan) VALUES ${orgs.map((o) => `('${o}', 'team')`).join(", ")}`;
+
 const ENTERPRISE_SEED_SQL = [
+  onTeam(["org-ent", "org-decoy"]),
   `SELECT sales.copy_demo_to('org-ent')`,
   `SELECT sales.copy_demo_to('org-decoy')`,
   `WITH customer AS (

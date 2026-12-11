@@ -86,6 +86,12 @@ export function tenantObjectName(ctx: TenantContext): string {
   return `org:${ctx.orgId}:user:${ctx.userId}`;
 }
 
+// The name of the one object that counts a company's usage (step 20).
+export function companyObjectName(orgId: string): string {
+  if (!orgId) throw new Error("companyObjectName needs a company id");
+  return `org:${orgId}`;
+}
+
 // The envelope background work will carry (Step 12 on).
 export function tenantEnvelope(ctx: TenantContext): TenantEnvelope {
   return { orgId: ctx.orgId, userId: ctx.userId, requestId: ctx.requestId };

@@ -27,6 +27,7 @@ import { MAX_PLAYBOOK_FIELD, updatePlaybook } from "./playbook";
 import { registerSkills } from "./skills";
 import type { TenantContext } from "./tenant";
 import { orderFormOptions } from "./order-form";
+import { registerPlanTools } from "./plan-tools";
 import { DASHBOARD_URI, ORDER_FORM_URI, ORDERS_TABLE_URI, registerWidgetResources, SALES_CHART_URI } from "./widgets";
 import {
   buildDashboard,
@@ -144,6 +145,9 @@ export function createServer(tenant: TenantContext): McpServer {
 
   // Events: new orders and the monthly target (step 15).
   registerEvents(server, tenant);
+
+  // Plan, usage and upgrade (step 20).
+  registerPlanTools(server, tenant);
 
   server.registerTool(
     "list_company_members",

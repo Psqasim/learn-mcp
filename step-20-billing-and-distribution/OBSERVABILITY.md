@@ -14,11 +14,7 @@ Everything is in the Cloudflare dashboard, under **Workers & Pages → learn-mcp
 | Imports or events piling up | **Queues** | backlog, and the dead-letter queue `-order-imports-dlq` |
 | Is it healthy overall? | **Metrics** | requests, errors, CPU time |
 
-From a terminal, while you reproduce a problem:
-
-```bash
-npx wrangler tail learn-mcp-step-20 --format pretty
-```
+While you reproduce a problem, watch live logs in the Cloudflare dashboard: **Workers & Pages → learn-mcp-step-20 → Logs → Live**.
 
 ## What a log line holds
 

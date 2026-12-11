@@ -24,6 +24,7 @@ import { OPTIONS_SQL } from "../src/order-form";
 import { PLAYBOOK_SQL } from "../src/playbook";
 import { EVENT_SQL } from "../src/events";
 import { AUDIT_SQL } from "../src/guard";
+import { BILLING_SQL } from "../src/billing";
 import { IMPORT_SQL } from "../src/imports";
 import { REPORT_SQL } from "../src/reports";
 import { COMPARISONS, MULTI_PRODUCT_ROWS_SQL, QUESTIONS, SCHEMA_SQL } from "../src/sales";
@@ -53,6 +54,7 @@ const QUERIES: [string, string, unknown[]][] = [
   ]),
   ["multi-product rows", MULTI_PRODUCT_ROWS_SQL, [ORG]],
   ["company playbook", PLAYBOOK_SQL.read, [ORG]],
+  ["company plan", BILLING_SQL.plan, [ORG]],
   ["import lookup", IMPORT_SQL.find, [ORG, "00000000-0000-4000-8000-00000000000a", "test-seed"]],
   ["import customer lookup", IMPORT_SQL.customers, [ORG, ["bilal traders"]]],
   ["import status", IMPORT_SQL.status, [ORG, "test-seed", null]],

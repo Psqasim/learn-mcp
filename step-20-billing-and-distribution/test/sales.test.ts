@@ -85,7 +85,7 @@ describe("answer_business_question", () => {
       expect(result.isError, question).toBeFalsy();
       expect(result.structuredContent.question).toBe(question);
     }
-  }, 30_000); // ten calls, each opening its own connection to Neon
+  }, 90_000); // ten calls, each with its own connections to Neon (plan check included)
 
   it("sales_summary counts the demo company's 148 orders", async () => {
     const result = await callTool(asA, "answer_business_question", { question: "sales_summary" });

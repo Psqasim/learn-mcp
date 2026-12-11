@@ -12,8 +12,10 @@
 import { forTenant } from "./db";
 import { importMessageSchema, IMPORT_SQL, importRows, type ImportMessage } from "./imports";
 import { companyTier, resolveTenant } from "./tenant";
+import { planAllowsBackgroundWork } from "./billing";
 import { errorClass } from "./observe";
 
+export const STOPPED_PLAN = "Stopped: the company's plan no longer includes bulk imports.";
 export const STOPPED_NOT_ALLOWED =
   "Stopped: the person who started this import is no longer an admin of the company. Rows not yet imported were left out.";
 export const GAVE_UP = "Could not be processed after several tries. Import this row again.";
@@ -25,6 +27,8 @@ async function importBatch(env: Env, message: ImportMessage): Promise<void> {
   const now = await resolveTenant(env.DB, { sub: userId, org: orgId }, "org", requestId);
   const tier = now?.tier ?? (await companyTier(env.DB, orgId));
 
+  const paid = await planAllowsBackgroundWork({ orgId, tier });
+
   await forTenant({ orgId, tier }, async (db) => {
     const found = (await db.query<{ stopped_reason: string | null }>(IMPORT_SQL.find, [orgId, importId, userId])).rows;
     if (found.length === 0) {
@@ -34,6 +38,11 @@ async function importBatch(env: Env, message: ImportMessage): Promise<void> {
     if (found[0]!.stopped_reason) return;
     if (now?.role !== "admin") {
       await db.query(IMPORT_SQL.stop, [orgId, importId, STOPPED_NOT_ALLOWED]);
+      return;
+    }
+    // Cancelled since the import was queued: stop here (step 20).
+    if (!paid) {
+      await db.query(IMPORT_SQL.stop, [orgId, importId, STOPPED_PLAN]);
       return;
     }
     await importRows(db, orgId, importId, rows, new Date().toISOString().slice(0, 10));

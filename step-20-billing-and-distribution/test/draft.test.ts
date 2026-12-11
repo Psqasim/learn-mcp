@@ -243,6 +243,7 @@ describe("the write-rate limit", () => {
       update_company_settings: { currency: "USD" },
       update_company_playbook: { salesTargets: "x" },
       add_policy_document: { documentId: "limit-test", text: "1. A rule." },
+      upgrade_plan: { plan: "pro" },
     };
     const tools = (await call(as, "tools/list", {})).result.tools;
     const writes = tools.filter((t: any) => !t.annotations.readOnlyHint).map((t: any) => t.name);

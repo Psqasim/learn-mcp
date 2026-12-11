@@ -38,12 +38,12 @@ describe("the server offers the orders table as a screen", () => {
     }
   });
 
-  it.each([ORDERS_URI, CHART_URI, FORM_URI, DASHBOARD_URI, "ui://stockroom/task-status.html"])("lists %s as an app resource", async (uri) => {
+  it.each([ORDERS_URI, CHART_URI, FORM_URI, DASHBOARD_URI, "ui://stockroom/task-status.html", "ui://stockroom/plan-status.html"])("lists %s as an app resource", async (uri) => {
     const resources = (await call(asA, "resources/list", {})).result.resources as { uri: string; mimeType?: string }[];
     expect(resources.find((r) => r.uri === uri)?.mimeType).toBe(APP_MIME);
   });
 
-  it.each([ORDERS_URI, CHART_URI, FORM_URI, DASHBOARD_URI, "ui://stockroom/task-status.html"])("reads %s: one self-contained page, under the size cap", async (uri) => {
+  it.each([ORDERS_URI, CHART_URI, FORM_URI, DASHBOARD_URI, "ui://stockroom/task-status.html", "ui://stockroom/plan-status.html"])("reads %s: one self-contained page, under the size cap", async (uri) => {
     const body = await call(asA, "resources/read", { uri });
     const content = body.result.contents[0] as { uri: string; mimeType: string; text: string };
     expect(content.uri).toBe(uri);
@@ -56,7 +56,7 @@ describe("the server offers the orders table as a screen", () => {
     expect(content.text).not.toMatch(/<img[^>]+src=["']?https?:/i);
   });
 
-  it.each([ORDERS_URI, CHART_URI, FORM_URI, DASHBOARD_URI, "ui://stockroom/task-status.html"])("serves %s the same to every company: the frame holds no company data", async (uri) => {
+  it.each([ORDERS_URI, CHART_URI, FORM_URI, DASHBOARD_URI, "ui://stockroom/task-status.html", "ui://stockroom/plan-status.html"])("serves %s the same to every company: the frame holds no company data", async (uri) => {
     const a = (await call(asA, "resources/read", { uri })).result.contents[0].text;
     const b = (await call(asB, "resources/read", { uri })).result.contents[0].text;
     expect(a).toBe(b);

@@ -34,3 +34,7 @@ REQUEST_STATE_KEY=replace-with-32-random-bytes-or-more
 ANTHROPIC_API_KEY=
 EVAL_MCP_URL=https://learn-mcp-step-20.<your-subdomain>.workers.dev/mcp
 EVAL_MCP_TOKEN=
+
+# Stripe, test mode only (step 20). Never commit real values.
+STRIPE_SECRET_KEY=sk_test_replace_me
+STRIPE_WEBHOOK_SECRET=whsec_replace_me

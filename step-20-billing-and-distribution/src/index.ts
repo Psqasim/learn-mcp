@@ -3,18 +3,20 @@ import { inSpan, logEvent } from "./observe";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "agents/mcp/server";
 import { auth, MCP_RESOURCE, ORG_CLAIM } from "./auth";
+import { handleStripeWebhook } from "./billing";
 import { companyChoices } from "./company-picker";
 import { consumeEvents, sweepEvents } from "./event-delivery";
 import { consumeImports } from "./import-consumer";
 import { consentDetails } from "./consent";
 import { invitationView } from "./invitations";
-import { consentPage, invitePage, selectCompanyPage, signInPage } from "./pages";
+import { consentPage, billingPage, invitePage, selectCompanyPage, signInPage } from "./pages";
 import { createServer } from "./server";
 import { READ_SCOPE, WRITE_SCOPE } from "./scopes";
 import { resolveTenant, tenantFromContext, withTenant } from "./tenant";
 
 // A Durable Object class must be exported by the Worker's main module.
 export { UserState } from "./user-state";
+export { CompanyUsage } from "./company-usage";
 // So must a Workflow class (step 13).
 export { SalesReportWorkflow } from "./report-workflow";
 
@@ -82,6 +84,12 @@ export default {
     if (request.method === "GET" && invite?.[1]) {
       return invitePage(await invitationView(request, invite[1]), invite[1]);
     }
+
+    // Stripe (step 20): the signed webhook, and the two pages Checkout returns
+    // to. Neither page changes anything: only the webhook does.
+    if (request.method === "POST" && pathname === "/billing/webhook") return handleStripeWebhook(request);
+    if (request.method === "GET" && pathname === "/billing/done") return billingPage(true);
+    if (request.method === "GET" && pathname === "/billing/cancelled") return billingPage(false);
 
     // 4. The MCP server, behind a valid token. requireMcpAuth checks the
     //    signature, issuer, audience (our /mcp) and expiry, and answers a

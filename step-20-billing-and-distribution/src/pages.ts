@@ -143,6 +143,18 @@ ${buttons}`,
 
 // The invitation page. It never shows the invited address, and shows the
 // company only to the person the invitation is for.
+// Where Stripe's Checkout sends the browser back. It changes nothing: the plan
+// changes only when Stripe's signed webhook arrives.
+export function billingPage(paid: boolean): Response {
+  return page(
+    paid ? "Thank you" : "Payment cancelled",
+    paid
+      ? "<h1>Thank you</h1><p>Your plan changes as soon as Stripe confirms the payment. Ask the assistant to show your plan.</p><p>You can close this window.</p>"
+      : "<h1>Payment cancelled</h1><p>Nothing was charged and your plan has not changed. You can close this window.</p>",
+    "",
+  );
+}
+
 export function invitePage(view: InvitationView, invitationId: string): Response {
   const close = "<p>You can close this window.</p>";
   switch (view.kind) {

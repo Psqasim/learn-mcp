@@ -174,6 +174,7 @@ export function registerReportTools(server: McpServer, tenant: TenantContext): v
             .date()
             .optional()
             .describe("The last day of the year to report (YYYY-MM-DD). Default: today. Can't be in the future."),
+          confirmationToken,
         })
         .strict(),
       outputSchema: z.object({ reportId: z.string(), from: z.string(), to: z.string() }),
