@@ -19,7 +19,7 @@ import {
   type Cursor,
 } from "./reports";
 import { companyTier, resolveTenant } from "./tenant";
-import { planAllowsBackgroundWork } from "./billing";
+import { planAllowsBackgroundWork, planAllowsInTransaction } from "./billing";
 
 export const APPROVAL_EVENT = "report-approval";
 export const APPROVAL_TIMEOUT = "3 days";
@@ -182,7 +182,16 @@ export class SalesReportWorkflow extends WorkflowEntrypoint<Env, ReportParams> {
         await this.end(params, "refused", reason);
         return { outcome: "refused", reason };
       }
-      await this.inCompany(params, (db) => db.query(REPORT_SQL.publish, [...key, approval.approverId]));
+      // The plan is read inside the transaction that publishes, and held until it ends.
+      const published = await this.inCompany(params, async (db) => {
+        if (!(await planAllowsInTransaction(db, orgId))) return false;
+        await db.query(REPORT_SQL.publish, [...key, approval.approverId]);
+        return true;
+      });
+      if (!published) {
+        await this.end(params, "refused", REFUSED_PLAN);
+        return { outcome: "refused", reason: REFUSED_PLAN };
+      }
       return { outcome: "published" };
     });
   }

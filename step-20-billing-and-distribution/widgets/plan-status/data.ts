@@ -1,6 +1,6 @@
 // Reads get_my_plan's structured result, trusting nothing about its shape.
 export interface PlanData {
-  name: string;
+  name?: string;
   used: number;
   limit: number;
   remaining: number;
@@ -15,7 +15,7 @@ export function viewFromResult(result: { structuredContent?: unknown; isError?: 
   if (
     result.isError ||
     !d ||
-    typeof d.name !== "string" ||
+    (d.name !== undefined && typeof d.name !== "string") ||
     typeof d.used !== "number" ||
     typeof d.limit !== "number" ||
     typeof d.remaining !== "number" ||

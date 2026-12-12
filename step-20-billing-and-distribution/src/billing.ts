@@ -2,6 +2,7 @@
 // the company's plan allows it; payment happens on Stripe's own page; and the
 // plan changes only when Stripe's signed webhook says so.
 import { env } from "cloudflare:workers";
+import type { Client } from "pg";
 import { billingCompany, forTenant, type TenantScope } from "./db";
 import { errorClass, logEvent } from "./observe";
 import {
@@ -25,7 +26,13 @@ export const BILLING_SQL = {
   addSession:
     "INSERT INTO sales.checkout_sessions (org_id, session_id, plan, created_by) VALUES ($1, $2, $3, $4) " +
     "ON CONFLICT DO NOTHING",
-  session: "SELECT plan FROM sales.checkout_sessions WHERE org_id = $1 AND session_id = $2",
+  session: "SELECT plan, ended_at IS NOT NULL AS ended FROM sales.checkout_sessions WHERE org_id = $1 AND session_id = $2",
+  // Said once a subscription has ended, so a payment for it can't bring the plan back.
+  markEnded:
+    "UPDATE sales.checkout_sessions SET ended_at = now() WHERE org_id = $1 AND subscription_id = $2 AND ended_at IS NULL",
+  // FOR SHARE: a cancellation (which updates this row) waits until the work that
+  // read the plan has committed, so a check and the write after it can't be split.
+  lockedPlan: "SELECT plan FROM sales.company_plan WHERE org_id = $1 FOR SHARE",
   linkSubscription: "UPDATE sales.checkout_sessions SET subscription_id = $3 WHERE org_id = $1 AND session_id = $2",
   once: "INSERT INTO sales.stripe_events (org_id, event_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
   // Applied only if no newer event has set the plan already.
@@ -50,6 +57,13 @@ export async function companyPlan(scope: TenantScope): Promise<CompanyPlan> {
     (await db.query<{ plan: PlanCode; last_event_at: string }>(BILLING_SQL.plan, [scope.orgId])).rows[0],
   );
   return { plan: row?.plan ?? "free", lastEventAt: row?.last_event_at ?? "0" };
+}
+
+// For work that writes in a transaction of its own: read the plan inside it and
+// hold the row until the transaction ends. No row means Free.
+export async function planAllowsInTransaction(db: Client, orgId: string): Promise<boolean> {
+  const row = (await db.query<{ plan: PlanCode }>(BILLING_SQL.lockedPlan, [orgId])).rows[0];
+  return PLANS[row?.plan ?? "free"].backgroundWork;
 }
 
 // Background work re-checks this right before it does anything.
@@ -190,8 +204,11 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
     const text = await forTenant(company, async (db) => {
       const first = await db.query(BILLING_SQL.once, [company.orgId, id]);
       if (!first.rowCount) return "already handled";
-      const plan = (await db.query<{ plan: string }>(BILLING_SQL.session, [company.orgId, objectId])).rows[0]?.plan;
+      const row = (await db.query<{ plan: string; ended: boolean }>(BILLING_SQL.session, [company.orgId, objectId])).rows[0];
+      const plan = row?.plan;
       if (!isPaidPlan(plan)) return "ignored: unknown session";
+      // The same second as its cancellation, but too late: the subscription is over.
+      if (row?.ended) return "ignored: that subscription has ended";
       await db.query(BILLING_SQL.linkSubscription, [company.orgId, objectId, subscription]);
       const changed = await db.query(BILLING_SQL.paid, [company.orgId, plan, subscription, created]);
       return changed.rowCount ? `plan is now ${plan}` : "ignored: older than the current plan";
@@ -211,6 +228,7 @@ export async function handleStripeWebhook(request: Request): Promise<Response> {
   const text = await forTenant(company, async (db) => {
     const first = await db.query(BILLING_SQL.once, [company.orgId, id]);
     if (!first.rowCount) return "already handled";
+    await db.query(BILLING_SQL.markEnded, [company.orgId, objectId]);
     const changed = await db.query(BILLING_SQL.ended, [company.orgId, objectId, created]);
     return changed.rowCount ? "plan is now free" : "ignored: not the current subscription";
   });

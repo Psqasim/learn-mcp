@@ -9,7 +9,7 @@ export function PlanStatus({ view }: { view: View }) {
   if (view.kind === "message") return <p className="note">{view.message}</p>;
   const { plan } = view;
   return (
-    <Panel title={`${plan.name} plan`} note={`The count starts again on ${plan.resetsOn}.`}>
+    <Panel title={plan.name ? `${plan.name} plan` : "Monthly usage"} note={`The count starts again on ${plan.resetsOn}.`}>
       <BarList
         rows={[
           {

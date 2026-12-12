@@ -64,11 +64,12 @@ describe("the policies themselves", () => {
     }
   });
 
-  it("the only SECURITY DEFINER functions are the two webhook lookups, and there is no view", async () => {
-    const found = await withDb("shared", async (db) => {
+  it.each(["shared", "enterprise"] as const)("%s database: the only SECURITY DEFINER functions are the two webhook lookups, and there is no view", async (tier) => {
+    const found = await withDb(tier, async (db) => {
       const definers = await db.query(
         `SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-          WHERE n.nspname IN ('sales', 'staging', 'billing', 'public') AND p.prosecdef ORDER BY 1`,
+          WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\\_%' AND p.prosecdef
+          ORDER BY 1`,
       );
       const views = await db.query(
         `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -76,7 +77,8 @@ describe("the policies themselves", () => {
       );
       return { definers: definers.rows, views: views.rows };
     });
-    // Each takes one Stripe id and returns one company id (migration 0019).
+    // Each takes one Stripe id and returns one company id (migration 0019), in
+    // every schema of the database except the system ones.
     expect(found).toEqual({
       definers: [{ proname: "company_for_session" }, { proname: "company_for_subscription" }],
       views: [],

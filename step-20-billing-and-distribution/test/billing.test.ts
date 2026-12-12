@@ -287,6 +287,18 @@ describe("the webhook", () => {
     expect((await companyPlan(who)).plan).toBe("free");
   });
 
+  it("a payment from the same second as its cancellation can't bring the plan back", async () => {
+    const who = company("tie");
+    const sessionId = await startCheckout(who);
+    expect((await deliver(paid("evt_tie_pay", sessionId, "sub_tie", now))).outcome).toBe("plan is now pro");
+    // Same second: the time can't say which came first.
+    expect((await deliver(ended("evt_tie_end", "sub_tie", now))).outcome).toBe("plan is now free");
+    expect((await deliver(paid("evt_tie_again", sessionId, "sub_tie", now))).outcome).toBe(
+      "ignored: that subscription has ended",
+    );
+    expect((await companyPlan(who)).plan).toBe("free");
+  });
+
   it("a cancellation that arrives before its payment is asked for again", async () => {
     expect((await deliver(ended("evt_early", "sub_not_seen_yet", now))).status).toBe(503);
   });
@@ -341,6 +353,36 @@ describe("cancelled while work is queued", () => {
       orders: (await db.query("SELECT count(*)::int AS n FROM sales.orders")).rows[0].n,
     }));
     expect(after).toEqual({ stopped: STOPPED_PLAN, orders: 0 });
+  });
+
+  it("a report cancelled while it waits for approval is not published", async () => {
+    await using runs = await introspectWorkflow(env.SALES_REPORT);
+    const who = company("approval");
+    await setPlan(who, "pro");
+    await member(who, "bill-approval");
+    const started = await callTool(signedInAs(who), "start_sales_report", {});
+    expect(started.isError, started.content[0].text).toBeFalsy();
+    const reportId = started.structuredContent.reportId;
+    await vi.waitFor(
+      async () => {
+        const status = await callOnce(signedInAs(who), "get_report_status", { reportId });
+        expect(status.structuredContent.state).toBe("awaiting_approval");
+      },
+      { timeout: 30_000, interval: 250 },
+    );
+    await setPlan(who, "free");
+    // The report's 500 units would stop the approval at the door; leave room for
+    // it, so the check being tested is the Workflow's own, at publication.
+    await env.COMPANY_USAGE.getByName(companyObjectName(who.orgId)).refund(usagePeriod(), 481);
+    const approved = await callTool(signedInAs(who), "approve_report", { reportId });
+    expect(approved.isError, approved.content[0].text).toBeFalsy();
+    const run = (await runs.get())[0]!;
+    await run.waitForStatus("complete");
+    expect(await run.getOutput()).toEqual({ outcome: "refused", reason: REFUSED_PLAN });
+    const state = await forTenant(who, async (db) =>
+      (await db.query("SELECT state FROM sales.reports WHERE report_id = $1", [reportId])).rows[0].state,
+    );
+    expect(state).toBe("refused");
   });
 
   it("a report cancelled before it runs is refused by the Workflow", async () => {

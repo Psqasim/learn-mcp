@@ -19,9 +19,9 @@ A tool call is 1 unit, a dashboard 5, a bulk import or a short report 25, a repo
 | Limits enforced | yes | yes |
 | `upgrade_plan` tool | listed | not listed |
 | Link in a refusal | Stripe Checkout, for an owner or admin | none |
-| `get_my_plan` | plan and usage, no checkout | plan and usage, no checkout |
+| `get_my_plan` | plan, usage, no checkout | usage and limit only: no plan name, no price |
 
-OpenAI's guidelines (section 5.1) allow commerce for physical goods only: a plugin must not display subscription plans, start subscriptions, promote upgrades or link to checkout. `off` removes the tool and the links. Whether `get_my_plan` may name the current plan at all is a question for review; hiding it would be the cautious choice.
+OpenAI's guidelines (section 5.1) allow commerce for physical goods only: a plugin must not display subscription plans, start subscriptions, promote upgrades or link to checkout. `off` removes the tool and the links, and `get_my_plan` then shows only usage and the limit, not a plan name. A refusal at the limit still says which plan the company is on, because OpenAI allows explaining that a feature is unavailable on the current plan; whether that wording passes review is not known.
 
 ## Claude Connectors Directory
 
@@ -39,7 +39,7 @@ OpenAI's guidelines (section 5.1) allow commerce for physical goods only: a plug
 | Support contact, icon, URL slug | missing |
 | Listing: name, one-liner (200), description (2,000), 1 to 5 categories | draft below |
 | Compliance acknowledgements, including financial transactions | to be answered at submission |
-| Submitting account on a paid Claude plan | to be checked |
+| Submitting account | Pro, Max, Ultra, Team or Enterprise (a Free account cannot submit); on Team and Enterprise an Owner submits, and on Enterprise an Owner can give another member the Directory permission. To be checked ([source](https://claude.com/docs/directory/publish)) |
 | Every tool run once through the Inspector or a custom connector | to be done on the listed version |
 
 ## ChatGPT plugin directory
@@ -50,7 +50,13 @@ OpenAI's guidelines (section 5.1) allow commerce for physical goods only: a plug
 | No selling, plans display, upsell or checkout link | `UPGRADE_LINKS=off` on a separate deployment |
 | `readOnlyHint`, `destructiveHint`, `openWorldHint` set on every tool | to be checked: read tools do not all state `destructiveHint` |
 | Published privacy policy | draft below |
-| Demo account with sample data that signs in with no sign-up and no second factor | **blocker**: sign-in is Google only |
+| Reviewer account with sample data, working without MFA approval, email or SMS codes, magic links or a private network. Credentials go in the dashboard's review form, never in the repository | **at risk**: sign-in is Google only. OpenAI's page does not mention Google, but a Google account may ask for a second step; not tried |
+| 5 positive and 3 negative test cases (scenario, prompt, expected tools, expected result or refusal), each run with the reviewer account | missing |
+| Video walkthrough of the test cases, at a URL the reviewers can open | missing |
+| Domain verification: a plain-text challenge at `/.well-known/openai-apps-challenge` | missing |
+| Submitted by an organization owner or a member with Apps Management Write; release notes | to be checked |
+| Listing fields: display name and short description of 30 characters each, long description of 4,000 | the Claude listing draft below is longer than 30 characters for its one-liner, so the ChatGPT one must be written separately |
+| Plans, pricing or upgrades not shown (section 5.1) | `UPGRADE_LINKS=off` on a separate deployment, and no plan name in `get_my_plan`; the wording of a limit refusal is untested |
 | Not a trial or demo product | **blocker**: the data is sample data for a fictional company |
 | Works on desktop and mobile | desktop tested; mobile not tested |
 | Name and description with no pricing or promotion | draft below |
@@ -106,8 +112,8 @@ OpenAI's guidelines (section 5.1) allow commerce for physical goods only: a plug
 
 1. A public documentation page, a published privacy policy and terms, a support address and an icon.
 2. The listing screenshots.
-3. A reviewer sign-in without Google, and a real product rather than sample data.
-4. A separate `UPGRADE_LINKS=off` deployment for ChatGPT, and a decision on `get_my_plan` there.
+3. A reviewer sign-in that needs no second step, and a real product rather than sample data.
+4. A separate `UPGRADE_LINKS=off` deployment for ChatGPT, with its own domain verification.
 5. All three annotation hints stated on every tool.
-6. Developer verification with OpenAI and a paid Claude plan for the submitting account.
+6. Developer verification with OpenAI, the eight test cases and the video, and a paid Claude account in the role that may submit.
 7. A legal review, and Stripe live mode (this project is test mode only and refuses a live key).

@@ -34,8 +34,9 @@ export function registerPlanTools(server: McpServer, tenant: TenantContext): voi
         "A screen shows the numbers: don't repeat them all.",
       inputSchema: z.object({}).strict(),
       outputSchema: z.object({
-        plan: z.enum(PLAN_CODES),
-        name: z.string(),
+        // Left out when upgrade links are off: a directory listing may not show plans.
+        plan: z.enum(PLAN_CODES).optional(),
+        name: z.string().optional(),
         used: z.number(),
         limit: z.number(),
         remaining: z.number(),
@@ -48,9 +49,9 @@ export function registerPlanTools(server: McpServer, tenant: TenantContext): voi
       const { plan } = await companyPlan(tenant);
       const { name, monthlyUnits: limit, backgroundWork } = PLANS[plan];
       const used = await usedThisMonth(tenant.orgId);
+      const showPlan = upgradeLinksOn();
       const result = {
-        plan,
-        name,
+        ...(showPlan && { plan, name }),
         used,
         limit,
         remaining: Math.max(0, limit - used),
@@ -60,7 +61,7 @@ export function registerPlanTools(server: McpServer, tenant: TenantContext): voi
       return {
         content: [
           text(
-            `Plan: ${name}. Used ${used} of ${limit} units this month; ${result.remaining} left. ` +
+            `${showPlan ? `Plan: ${name}. ` : ""}Used ${used} of ${limit} units this month; ${result.remaining} left. ` +
               `The count starts again on ${result.resetsOn}. ` +
               `Sales reports and bulk imports are ${backgroundWork ? "included" : "not included"}.`,
           ),
