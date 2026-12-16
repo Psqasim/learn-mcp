@@ -103,6 +103,8 @@ The pipeline and the rollback are written in [RELEASE.md](RELEASE.md): check, st
 
 In Claude: the stock table, reorder form, plan screen, dashboard and purchase-order list, an upgrade to Pro through Stripe test Checkout, and creating and approving draft orders (`claude.png`). In ChatGPT: the stock table, dashboard and reorder form (`chatgpt.png`).
 
+On staging, a second account (a different company) asked for the stock and saw 0 products (`tenant-isolation.png`).
+
 ## Known limits and fallbacks
 
 - No tool adds or edits products or suppliers, and there is no import. Someone with database access loads them.
