@@ -14,7 +14,7 @@
 #   staging:     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
 #                INVENTORY_STAGING_APP_DATABASE_URL (role stockroom_app)
 #   production:  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the variable
-#                RELEASE_SIGNOFF_VERSION
+#                RELEASE_SIGNOFF_VERSION and RELEASE_NEON_MIGRATION
 # Neon schema migrations are NOT run here: the owner's connection string stays
 # on the developer's machine (RELEASE.md).
 name: step-21-release
@@ -93,6 +93,7 @@ jobs:
       - name: Release sign-off for this version
         env:
           RELEASE_SIGNOFF_VERSION: ${{ vars.RELEASE_SIGNOFF_VERSION }}
+          RELEASE_NEON_MIGRATION: ${{ vars.RELEASE_NEON_MIGRATION }}
         run: npm run signoff
       - name: Apply D1 migrations to production
         run: npx cf d1 migrations apply 9c5e750f-1d98-4163-8576-79ec8fb2ba11 --dir migrations

@@ -95,7 +95,7 @@ The pipeline and the rollback are written in [RELEASE.md](RELEASE.md): check, st
 
 ## Tests and evaluation
 
-- Full run on 16 December 2026: 16 test files, 273 tests, all passed.
+- Full run after the review fixes (version 0.21.1): 16 test files, 275 tests, all passed.
 - The architecture check passes (9 rules).
 - The 25-prompt eval set is in `evals/prompts.json`. By hand in claude.ai (16 December 2026): 25 of 25 passed. Results for each prompt are in [evals/manual-results.md](evals/manual-results.md). In ChatGPT, a sample of 8 passed. The automated run (`npm run evals`) has not been run.
 
@@ -111,7 +111,7 @@ On staging, a second account (a different company) asked for the stock and saw 0
 - The server does not send an order to the supplier. "Approved" means a manager said yes.
 - What a tool returns appears in the chat, so the AI provider sees that text. The rest of the database stays on the server. No customer names or credit records are stored.
 - Adding a custom connector may need a paid Claude or ChatGPT plan.
-- Staff can record any stock movement, including an adjustment. It is in the audit log but not blocked.
+- Staff can record any stock movement, including an adjustment, and can receive an approved order without a second confirmation. Both are in the audit log but not blocked.
 - Stripe is in test mode. Local clients would be invoiced by bank transfer.
 - A client without elicitation confirms with a second call.
 

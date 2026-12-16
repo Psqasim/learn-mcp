@@ -268,6 +268,11 @@ describe("the webhook", () => {
     expect((await companyPlan(who)).plan).toBe("free");
   });
 
+  it("refuses an oversized body while reading it", async () => {
+    const event = paid("evt_big", "cs_test_big", "sub_big", now, { padding: "x".repeat(300 * 1024) });
+    expect((await deliver(event)).status).toBe(413);
+  });
+
   it("A's session changes only A, even when its metadata names B", async () => {
     const a = company("meta-a");
     const b = company("meta-b");

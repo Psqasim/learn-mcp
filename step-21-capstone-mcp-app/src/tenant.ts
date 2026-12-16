@@ -7,15 +7,13 @@ import type { JWTPayload } from "jose";
 // - userId comes from the verified token's `sub`.
 // - orgId (the company) comes from the verified token's company claim, which
 //   Better Auth set when the user connected. A token speaks for one company.
-// - role and tier are read from D1 on every request, so a removed member is
-//   refused, a demoted admin loses admin tools, and a company moved to its own
-//   database is routed there, on the very next call.
+// - the role is read from D1 on every request, so a removed member is refused
+//   and a demoted admin loses admin tools on the very next call.
 // - requestId is new for every request, so logs and (in later steps)
 //   background work can be traced back to the call that started them.
 export type Role = "admin" | "member";
 
 // shared: the pooled database, kept apart by row-level security.
-// enterprise: the company's own dedicated database (see TENANCY.md).
 // One database for every company: the dedicated-database tier is an extra this
 // product does not claim (see NOTES.md), so there is a single tier.
 export type Tier = "shared";
@@ -28,8 +26,8 @@ export interface TenantContext {
   requestId: string;
 }
 
-// What every queue message, Workflow run, task and event will carry from
-// Step 12 on. The handler re-checks membership before it touches data, so
+// What background work would carry. This product has none yet; a handler
+// would re-check membership before it touches data, so
 // the role and tier are left out on purpose: they may have changed by then.
 export type TenantEnvelope = Pick<TenantContext, "orgId" | "userId" | "requestId">;
 
@@ -45,17 +43,13 @@ export async function resolveTenant(
     return null;
   }
 
-  // One query: the membership (role) and the company's tier. No member row
-  // means not a member (removed, or a forged claim). No tenant row means the
-  // company is on the shared tier, the default for every new company.
+  // No member row means not a member (removed, or a forged claim).
   const row = await db
     .prepare(
-      `SELECT m.role AS role, t.tier AS tier
-         FROM member m LEFT JOIN tenant t ON t.org_id = m.organizationId
-        WHERE m.userId = ? AND m.organizationId = ?`,
+      "SELECT role FROM member WHERE userId = ? AND organizationId = ?",
     )
     .bind(userId, orgId)
-    .first<{ role: string; tier: string | null }>();
+    .first<{ role: string }>();
   if (!row) return null;
 
   // Better Auth's organization roles are owner, admin and member. Our server

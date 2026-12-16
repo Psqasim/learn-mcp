@@ -490,11 +490,21 @@ export function registerInventoryTools(server: McpServer, tenant: TenantContext)
         "Approve a DRAFT purchase order so it can be sent to the supplier. Only company managers may. An order at or " +
         "above the company's approval threshold asks the manager to type the amount. " +
         SERVER_CONFIRMS,
-      inputSchema: z.object({ poNumber, confirmationToken }).strict(),
+      inputSchema: z
+        .object({
+          poNumber,
+          confirmationToken,
+          typedAmount: z
+            .string()
+            .max(20)
+            .optional()
+            .describe("Only for a large order, on the second call: the amount exactly as the user typed it."),
+        })
+        .strict(),
       outputSchema: z.object({ purchaseOrder: poSchema, currency: z.string() }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ poNumber: number, confirmationToken: token }, ctx) => {
+    async ({ poNumber: number, confirmationToken: token, typedAmount }, ctx) => {
       const limited = await rateLimit(tenant);
       if (limited) return limited;
       const denied = managerOnly("approve purchase orders");
@@ -511,6 +521,7 @@ export function registerInventoryTools(server: McpServer, tenant: TenantContext)
           "It can then be sent to the supplier.",
         word: large ? current.value.total : "APPROVE",
         token,
+        ...(large && { typed: { argument: "typedAmount", answer: typedAmount } }),
       });
       if (ask) return ask;
       const result = await inCompany(tenant, (db) => moveOrder(db, tenant.orgId, tenant.userId, number, "approve"));

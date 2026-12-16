@@ -22,7 +22,7 @@ A release goes: **check, staging, sign-off, approval, production, watch**.
 
 1. GitHub, **Actions**, `step-21-release`, **Run workflow** on `main`.
 2. After the `staging` job passes, try staging by hand in Claude: one read, one screen, one confirmed write, and as a second company check that nothing of the first is visible.
-3. Sign off: **Settings, Environments, production**, set `RELEASE_SIGNOFF_VERSION` to the version in `package.json`.
+3. Sign off: **Settings, Environments, production**, set `RELEASE_SIGNOFF_VERSION` to the version in `package.json`, and `RELEASE_NEON_MIGRATION` to the newest file name in `db/migrations/` once `npm run migrate` has run it on production. The production job stops if either is missing or old.
 4. Approve the `production` job with **Review deployments**.
 
 ## Watch for an hour
@@ -50,3 +50,5 @@ This changes the code only. The D1 and Neon schemas, the secrets and the Durable
 | Date | Version | Change | What a client notices |
 | --- | --- | --- | --- |
 | 2026-12-12 | 0.21.0 | First deployment of Stockroom Inventory, by hand | a new server |
+| 2026-12-16 | 0.21.0 | First release through the pipeline: staging, sign-off, approval, production | nothing: the same tools and screens |
+| 2026-12-17 | 0.21.1 | Review fixes: a large order needs the typed amount on clients without forms too; the webhook body is limited while it is read; the release checks the Neon migration record | approving a large order always asks for the amount |

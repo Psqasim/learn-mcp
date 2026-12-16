@@ -5,7 +5,7 @@
 //   - the company's plan and this month's usage are checked first (billing);
 //   - every successful result says that record text is data, not instructions.
 import { errorClass, inSpan, logEvent } from "./observe";
-import { ProtocolError, requireScopes, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
+import { requireScopes, type McpServer } from "@modelcontextprotocol/server";
 import { chargeCall, type Charge } from "./billing";
 import { forTenant } from "./db";
 import { WRITE_SCOPE } from "./scopes";
@@ -47,19 +47,7 @@ async function record(tenant: TenantContext, tool: string, outcome: Outcome): Pr
   return true;
 }
 
-// A request with no auth information never reaches here in production
-// (index.ts refuses it first), so only a token that lacks the scope is refused.
-function mayWrite(ctx: ServerContext): boolean {
-  const scopes = ctx.http?.authInfo?.scopes;
-  return !scopes || scopes.includes(WRITE_SCOPE);
-}
-
 export const READ_ONLY_REFUSAL = `This app may only read. Changing things needs the ${WRITE_SCOPE} scope.`;
-
-// The scope check for protocol methods, which guardTools does not wrap.
-export function requireWrite(ctx: ServerContext): void {
-  if (!mayWrite(ctx)) throw new ProtocolError(-32600, READ_ONLY_REFUSAL);
-}
 
 type Result = { resultType?: string; isError?: boolean; content?: unknown[] };
 

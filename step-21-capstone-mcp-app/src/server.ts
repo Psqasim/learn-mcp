@@ -15,7 +15,7 @@ import { registerWidgetResources } from "./widgets";
 // so a call with an extra argument (say, org_id) is refused instead of silently
 // dropped: the model learns the company is not its to choose.
 export function createServer(tenant: TenantContext): McpServer {
-  const server = new McpServer({ name: "learn-mcp-step-21", version: "0.21.0" });
+  const server = new McpServer({ name: "learn-mcp-step-21", version: "0.21.1" });
 
   // Before any tool: plan and usage check, write scope, audit log and the
   // data-not-instructions note on every successful result.

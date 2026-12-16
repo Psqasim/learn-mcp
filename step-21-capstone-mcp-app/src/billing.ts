@@ -2,6 +2,7 @@
 // the company's plan allows it; payment happens on Stripe's own page; and the
 // plan changes only when Stripe's signed webhook says so.
 import { env } from "cloudflare:workers";
+import { readLimited } from "./body";
 import { billingCompany, forTenant, type TenantScope } from "./db";
 import { errorClass, logEvent } from "./observe";
 import {
@@ -151,12 +152,16 @@ interface StripeEvent {
   data?: { object?: Record<string, unknown> };
 }
 
+const MAX_WEBHOOK_BYTES = 256 * 1024;
 const ENDED = new Set(["canceled", "unpaid", "incomplete_expired"]);
 const reply = (status: number, outcome: string) => Response.json({ outcome }, { status });
 
 export async function handleStripeWebhook(request: Request): Promise<Response> {
-  const payload = await request.text();
-  if (payload.length > 256 * 1024) return reply(413, "too large");
+  // Anyone can reach this route, so the size is limited while reading, before
+  // the signature can be checked.
+  const body = await readLimited(request, MAX_WEBHOOK_BYTES);
+  if (body === null) return reply(413, "too large");
+  const payload = new TextDecoder().decode(body);
   if (!(await verifySignature(payload, request.headers.get("stripe-signature")))) return reply(400, "bad signature");
 
   let event: StripeEvent;

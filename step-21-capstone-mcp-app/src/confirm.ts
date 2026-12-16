@@ -58,7 +58,16 @@ const refusal = (text: string) => ({ isError: true, content: [{ type: "text" as 
 export async function confirmAction(
   tenant: TenantContext,
   ctx: ServerContext,
-  request: { tool: string; args: unknown; summary: string; word: string; token?: string },
+  // typed: set for a confirmation where a plain yes is not enough (a large
+  // order). `answer` is what a client without forms sends back with the token.
+  request: {
+    tool: string;
+    args: unknown;
+    summary: string;
+    word: string;
+    token?: string;
+    typed?: { argument: string; answer?: string };
+  },
 ) {
   // No key, no confirmation, so nothing destructive runs.
   if (!env.REQUEST_STATE_KEY) {
@@ -68,7 +77,9 @@ export async function confirmAction(
   const codec = createRequestStateCodec<Sealed>({
     key: env.REQUEST_STATE_KEY,
     ttlSeconds: CONFIRM_TTL_SECONDS,
-    bind: () => JSON.stringify([tenant.orgId, tenant.userId, request.tool, request.args]),
+    // The word is bound too: if what must be typed changes (a new threshold),
+    // an earlier confirmation no longer fits.
+    bind: () => JSON.stringify([tenant.orgId, tenant.userId, request.tool, request.args, request.word]),
   });
   const state = ctx.mcpReq.requestState<string>();
   const sealed = state ?? request.token;
@@ -91,10 +102,13 @@ export async function confirmAction(
       });
     }
     const token = await codec.mint({ id, via: "token" }, ctx);
+    const how = request.typed
+      ? `them to type ${request.word}. Only if they type it, call ${request.tool} again with the same arguments, ` +
+        `${request.typed.argument} set to what they typed, and`
+      : `them to confirm. Only if they say yes, call ${request.tool} again with the same arguments and`;
     return refusal(
       `${CONFIRMATION_NEEDED} Nothing has been done yet. ${request.summary} Tell the user exactly this and ask ` +
-        `them to confirm. Only if they say yes, call ${request.tool} again with the same arguments and ` +
-        `confirmationToken set to ${token}`,
+        `${how} confirmationToken set to ${token}`,
     );
   }
 
@@ -112,6 +126,10 @@ export async function confirmAction(
   if (payload.via === "form") {
     const answer = acceptedContent(ctx.mcpReq.inputResponses, "confirm", answerSchema);
     if (answer?.confirm.trim() !== request.word) return refusal("Not confirmed. Nothing was done.");
+  }
+  // Checked before the confirmation is used up, so a mistyped word can be retried.
+  if (payload.via === "token" && request.typed && request.typed.answer?.trim() !== request.word) {
+    return refusal(`Not confirmed: ${request.typed.argument} must be ${request.word}. Nothing was done.`);
   }
   if (!(await userState(tenant).useConfirmation(payload.id, CONFIRM_TTL_SECONDS * 1000))) {
     return refusal("That confirmation was already used. Nothing was done this time.");

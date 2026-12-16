@@ -1,4 +1,5 @@
 import { oauthProviderAuthServerMetadata, oauthProviderOpenIdConfigMetadata } from "@better-auth/oauth-provider";
+import { readLimited } from "./body";
 import { logEvent } from "./observe";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "agents/mcp/server";
@@ -36,23 +37,10 @@ function jsonRpcError(status: number, message: string): Response {
 // The largest tool input is a purchase order of 30 lines, far below this.
 export const MAX_BODY_BYTES = 512 * 1024;
 
-// Content-Length is only what the sender says, and may be absent, so the bytes
-// are counted as they arrive. Returns null for a body over the limit.
 async function limitedRequest(request: Request): Promise<Request | null> {
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return null;
-  if (!request.body) return request;
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const reader = (request.body as ReadableStream<Uint8Array>).getReader();
-  for (let part = await reader.read(); !part.done; part = await reader.read()) {
-    size += part.value.byteLength;
-    if (size > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(part.value);
-  }
-  return new Request(request, { body: await new Blob(chunks).arrayBuffer() });
+  const body = await readLimited(request, MAX_BODY_BYTES);
+  if (body === null) return null;
+  return request.body ? new Request(request, { body }) : request;
 }
 
 // Wrap the handler in an object instead of exporting it directly:

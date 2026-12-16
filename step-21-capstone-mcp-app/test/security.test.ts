@@ -310,6 +310,32 @@ describe("purchase orders ask, and only a manager decides", () => {
     expect(await status("PO-DEMO-3")).toBe("approved");
   });
 
+  it("a large order needs the typed amount, also on a client without forms", async () => {
+    const setThreshold = async (approvalThreshold: number) => {
+      const asked = await callOnce(signedInAs(BOSS), "update_company_settings", { approvalThreshold });
+      const confirmationToken = confirmationTokenIn(asked)!;
+      await callOnce(signedInAs(BOSS), "update_company_settings", { approvalThreshold, confirmationToken });
+    };
+    const draft = await callOnce(signedInAs(STAFF), "create_purchase_order", {
+      supplier: "Al-Noor Traders",
+      lines: [{ sku: "GR-001", quantity: 10 }],
+    });
+    const { poNumber, total } = draft.structuredContent.purchaseOrder;
+    await setThreshold(1);
+    const asked = await callOnce(signedInAs(BOSS), "approve_purchase_order", { poNumber });
+    expect(textOf(asked)).toContain(`type ${total}`);
+    const confirmationToken = confirmationTokenIn(asked)!;
+    for (const extra of [{}, { typedAmount: "1.00" }]) {
+      const refused = await callOnce(signedInAs(BOSS), "approve_purchase_order", { poNumber, confirmationToken, ...extra });
+      expect(textOf(refused)).toContain("Not confirmed");
+      expect(await status(poNumber)).toBe("draft");
+    }
+    const done = await callOnce(signedInAs(BOSS), "approve_purchase_order", { poNumber, confirmationToken, typedAmount: total });
+    expect(done.isError, textOf(done)).toBeFalsy();
+    expect(await status(poNumber)).toBe("approved");
+    await setThreshold(0);
+  });
+
   it("staff can draft an order but get 403 on approving, cancelling or changing rules, and are never asked", async () => {
     const asStaff = signedInAs(STAFF);
     const draft = await callOnce(asStaff, "create_purchase_order", { supplier: "Al-Noor Traders", lines: [{ sku: "GR-001", quantity: 10 }] });
