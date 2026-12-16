@@ -35,7 +35,7 @@ Data model (3NF, schema `inventory`): categories, suppliers, products, stock mov
 | Screens | stock table, reorder form, purchase-order card, dashboard, plan status |
 | Safe against attack | [SECURITY.md](SECURITY.md) |
 | Proven and observable | [TESTING.md](TESTING.md), [OBSERVABILITY.md](OBSERVABILITY.md) |
-| Production | staging and release pipeline written, not yet run: see "Release" below |
+| Production | staging, release pipeline with approval, and rollback: see "Release" below |
 | A price | below and in [CLIENT.md](CLIENT.md) |
 
 ## Extras I added
@@ -91,13 +91,13 @@ To deploy the server itself: create the D1 database, KV namespace, Neon project 
 
 ## Release
 
-The pipeline and the rollback are written in [RELEASE.md](RELEASE.md): check, staging, sign-off, approval, production (`.github/workflows/step-21-release.yml`). The staging Worker and its resources exist and pass the smoke test and the isolation check (run by hand on 16 December 2026); the pipeline itself has not run yet. So far production has been deployed by hand with `npm run deploy`. CI runs the architecture check, typecheck and tests on every push (`.github/workflows/step-21.yml`).
+The pipeline and the rollback are written in [RELEASE.md](RELEASE.md): check, staging, sign-off, approval, production (`.github/workflows/step-21-release.yml`). Version 0.21.0 went through it on 16 December 2026: the check and staging jobs passed (smoke test and staging isolation check included), I tried staging by hand (stock table, dashboard, a confirmed change, and a second company that saw no products), recorded the sign-off and approved production. CI runs the architecture check, typecheck and tests on every push (`.github/workflows/step-21.yml`).
 
 ## Tests and evaluation
 
 - Full run on 16 December 2026: 16 test files, 273 tests, all passed.
 - The architecture check passes (9 rules).
-- The 25-prompt eval set is in `evals/prompts.json`. It has **not been run** in Claude or ChatGPT yet.
+- The 25-prompt eval set is in `evals/prompts.json`. By hand in claude.ai (16 December 2026): 25 of 25 passed. Results for each prompt are in [evals/manual-results.md](evals/manual-results.md). In ChatGPT, a sample of 8 passed. The automated run (`npm run evals`) has not been run.
 
 ## Tried by hand
 
