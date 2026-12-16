@@ -1,0 +1,61 @@
+# Step 21 (Stockroom Inventory): the architecture check, the typecheck and every
+# test on each push to this step.
+#
+# The tests run on a throwaway Postgres inside the job, so CI needs no secrets:
+# no network trip to a hosted database and nothing to leak. Releasing to
+# staging and production is the separate workflow step-21-release.yml.
+name: step-21
+
+on:
+  push:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - ".github/workflows/step-21.yml"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # Not a secret: the database lives only as long as this job.
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: inventory_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/inventory_test?sslmode=disable
+      TEST_APP_DATABASE_URL: postgres://stockroom_app:ci-only@localhost:5432/inventory_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Architecture check
+        run: ./scripts/check-architecture.sh
+      - run: npm run typecheck
+      - name: Prepare the test databases
+        run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE stockroom_app LOGIN NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD 'ci-only'" \
+            -c "CREATE ROLE neon_superuser NOLOGIN"
+      - name: Tests, including the cross-tenant suite
+        run: npm test -- --testTimeout=60000 --hookTimeout=60000

@@ -1,0 +1,29 @@
+/* The library's report parts. */
+progress {
+  width: 100%;
+  margin: 8px 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+}
+
+caption {
+  text-align: left;
+  color: var(--color-text-secondary, #59636e);
+  padding: 4px 0;
+}
+
+th,
+td {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--color-border-primary, #d1d9e0);
+  font-weight: var(--font-weight-normal, 400);
+  text-align: left;
+}
+
+td {
+  text-align: right;
+}

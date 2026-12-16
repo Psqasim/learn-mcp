@@ -1,0 +1,34 @@
+# What is tested, and by what
+
+All tests run in the Workers runtime against one real Postgres test database (`inventory_test`). On a developer's machine that is a database in the Neon project `stockroom-inventory`. CI runs the tests and the architecture check on every push, on a throwaway Postgres inside the job, with the same migrations, connector role and row-level security (`.github/workflows/step-21.yml`).
+
+| Part of the server | Tests |
+| --- | --- |
+| Sign-in, tokens, scopes, consent page | `auth`, `security` ("tokens"), `cimd-fetch` |
+| Stock, suppliers, dashboard, reorder suggestions | `inventory` |
+| Stock movements, purchase orders, rules (including two at once) | `inventory` |
+| Confirmations and manager-only actions | `security` ("purchase orders ask"), `inventory` |
+| Injection in supplier terms and order notes | `security` ("text from records is data") |
+| Companies, members, settings, invitations | `tenancy/` |
+| One company can't reach another | `tenancy/cross-tenant`, `data-matrix`, `query-check`, `connector-role`, `tenancy/router` |
+| Plans, limits, Stripe webhook | `billing` |
+| Screens | `widgets` |
+| Resources and prompts | `inventory` ("reference data"), `tenancy/cross-tenant` |
+| Rate limit and audit log | `security` |
+| Logs | `observability` |
+| Eval set (25 prompts) and its grading | `evals` |
+| Boundaries | `scripts/check-architecture.sh` |
+
+## What each kind catches that the others don't
+
+| Kind | Catches | Misses |
+| --- | --- | --- |
+| Unit | a wrong calculation or parser, in milliseconds | wiring, permissions, SQL |
+| Integration over MCP | wiring, schemas, roles, one company seeing another's rows | what a model chooses |
+| Data matrix and query check | a table without row-level security, a query without its own `org_id` filter | logic bugs inside one company |
+| Evals | a reworded description that makes the model pick the wrong tool or screen | bugs in the code behind a tool |
+| Architecture check | a new path around a boundary, before it has a bug | anything it can't find by searching text |
+
+## The 25-prompt eval set
+
+`evals/prompts.json` has 25 prompts, from a manager and from staff: reading stock, suggesting reorders, drafting and receiving orders, a rule change, plan and members. `test/evals.test.ts` checks that every tool, argument and screen it names really exists. `npm run evals` sends the prompts to the Claude API with the server's tool list and, for the reading prompts, with the server attached. Results are in `evals/results-automated.md`; the same prompts are tried by hand in Claude and ChatGPT and recorded in `evals/manual-results.md`.

@@ -1,0 +1,32 @@
+# Copy this file to .dev.vars (which git ignores) and put real values only there.
+# For the deployed Worker, enter each secret yourself with `npx cf workers secrets update <NAME>`.
+BETTER_AUTH_URL=http://localhost:8787
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+GOOGLE_CLIENT_ID=replace-with-your-google-oauth-client-id
+GOOGLE_CLIENT_SECRET=replace-with-your-google-oauth-client-secret
+
+# The OWNER's connection string for the live database `neondb` in the Neon
+# project `stockroom-inventory`. Use the DIRECT host (no "-pooler"): Hyperdrive
+# is the pool, and migrations need a direct line. Used only by the scripts
+# (npm run migrate, npm run seed). The Worker doesn't read it.
+DATABASE_URL=replace-with-the-owner-connection-string-for-neondb
+
+# More git-ignored files:
+#   .dev.vars.test  ->  TEST_DATABASE_URL=<owner, inventory_test>
+#                       TEST_APP_DATABASE_URL=<stockroom_app, inventory_test>
+#                       (npm test resets and seeds this database; it refuses any
+#                       database whose name doesn't end in "_test")
+#   .env            ->  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=<stockroom_app, neondb>
+#                       (what npm run dev uses in place of the Hyperdrive config)
+
+# Seals confirmations. Generate one with: openssl rand -hex 32
+REQUEST_STATE_KEY=replace-with-32-random-bytes-or-more
+
+# Only for "npm run evals" (optional; costs money per run).
+ANTHROPIC_API_KEY=
+EVAL_MCP_URL=https://learn-mcp-step-21.<your-subdomain>.workers.dev/mcp
+EVAL_MCP_TOKEN=
+
+# Stripe, test mode only. Never commit real values.
+STRIPE_SECRET_KEY=sk_test_replace_me
+STRIPE_WEBHOOK_SECRET=whsec_replace_me

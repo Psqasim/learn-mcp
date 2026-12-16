@@ -1,0 +1,88 @@
+/* The library's look: only host variables, with a fallback after each comma. */
+.panel {
+  margin: 0 0 14px;
+}
+.panel h2 {
+  margin: 0 0 6px;
+  font-size: var(--font-text-sm-size, 14px);
+  font-weight: var(--font-weight-semibold, 600);
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.kpi {
+  padding: 8px 10px;
+  background: var(--color-background-secondary, #f6f8fa);
+  border-radius: var(--border-radius-md, 8px);
+}
+.kpi-value {
+  font-size: var(--font-heading-sm-size, 20px);
+  font-weight: var(--font-weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kpi-hint.up {
+  color: var(--color-text-success, #1a7f37);
+}
+.kpi-hint.down {
+  color: var(--color-text-danger, #cf222e);
+}
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: baseline;
+}
+.label {
+  overflow-wrap: anywhere;
+}
+.value {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium, 500);
+  text-align: right;
+}
+.track {
+  grid-column: 1 / -1;
+  height: 10px;
+  background: var(--color-background-secondary, #f6f8fa);
+  border-radius: var(--border-radius-full, 999px);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--color-text-info, #0969da);
+  border-radius: var(--border-radius-full, 999px);
+}
+.fill.faded {
+  opacity: 0.45;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 4px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-secondary, #d8dee4);
+  overflow-wrap: anywhere;
+}
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,102 @@
+# Step 21 release: check, then staging, then production.
+#
+# Started by hand (Actions -> step-21-release -> Run workflow) from main.
+#   check       the same job as step-21.yml: architecture check, typecheck and
+#               the whole test suite, cross-tenant tests included.
+#   staging     applies D1 migrations, deploys the staging Worker, smoke-tests
+#               it and checks tenant isolation on staging's own database.
+#   production  waits for a person to approve (the GitHub environment
+#               "production" has a required reviewer), refuses to go on without
+#               a recorded sign-off for this version, then deploys and
+#               smoke-tests.
+#
+# Secrets live in GitHub environments, never in the repository:
+#   staging:     CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
+#                INVENTORY_STAGING_APP_DATABASE_URL (role stockroom_app)
+#   production:  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the variable
+#                RELEASE_SIGNOFF_VERSION
+# Neon schema migrations are NOT run here: the owner's connection string stays
+# on the developer's machine (RELEASE.md).
+name: step-21-release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: step-21-release
+  cancel-in-progress: false
+
+env:
+  STAGING_URL: https://learn-mcp-step-21-staging.psqasim2.workers.dev
+  PRODUCTION_URL: https://learn-mcp-step-21.psqasim2.workers.dev
+
+jobs:
+  check:
+    uses: ./.github/workflows/step-21.yml
+
+  staging:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Apply D1 migrations to staging
+        run: npx cf d1 migrations apply 2857699f-de4b-4dfd-96e8-da53e0eee885 --dir migrations
+      - name: Deploy to staging
+        run: npm run deploy:staging
+      - name: Smoke test staging
+        run: npm run smoke -- "$STAGING_URL"
+      - name: Tenant isolation on staging's own database
+        env:
+          STAGING_APP_DATABASE_URL: ${{ secrets.INVENTORY_STAGING_APP_DATABASE_URL }}
+        run: npm run isolation:staging
+
+  production:
+    needs: staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://learn-mcp-step-21.psqasim2.workers.dev/mcp
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Release sign-off for this version
+        env:
+          RELEASE_SIGNOFF_VERSION: ${{ vars.RELEASE_SIGNOFF_VERSION }}
+        run: npm run signoff
+      - name: Apply D1 migrations to production
+        run: npx cf d1 migrations apply 9c5e750f-1d98-4163-8576-79ec8fb2ba11 --dir migrations
+      - name: Deploy to production
+        run: npm run deploy
+      - name: Smoke test production
+        run: npm run smoke -- "$PRODUCTION_URL"
