@@ -1,7 +1,7 @@
 // One test, or a few, for each risk in SECURITY.md.
 import { env, exports } from "cloudflare:workers";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { createExecutionContext } from "cloudflare:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createExecutionContext, runInDurableObject } from "cloudflare:test";
 import { signJWT } from "better-auth/plugins";
 import { auth } from "../src/auth";
 import { Client } from "pg";
@@ -46,6 +46,15 @@ beforeAll(async () => {
       env.DB.prepare(member).bind(`m-${id}`, orgId, id, now),
     ]),
   ]);
+});
+
+// The manager makes more than 20 changes across this file. On a fast database
+// (CI) they fit inside one minute, so each test starts with an empty counter.
+// The rate limit itself is tested with other users.
+beforeEach(async () => {
+  await runInDurableObject(env.USER_STATE.getByName(tenantObjectName(BOSS)), (_, state) => {
+    state.storage.sql.exec("DELETE FROM writes");
+  });
 });
 
 afterEach(() => vi.useRealTimers());
