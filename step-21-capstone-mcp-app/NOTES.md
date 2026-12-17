@@ -133,8 +133,8 @@ On staging, a second account (a different company) asked for the stock and saw 0
 
 ## Videos
 
-- Demo video (up to three minutes): (link goes here)
-- Project defence (up to ten minutes): (link goes here)
+- Demo video (up to three minutes): not recorded.
+- Project defence (up to ten minutes): not recorded.
 
 ## Reflection
 

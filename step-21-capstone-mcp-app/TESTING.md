@@ -32,3 +32,12 @@ All tests run in the Workers runtime against one real Postgres test database (`i
 ## The 25-prompt eval set
 
 `evals/prompts.json` has 25 prompts, from a manager and from staff: reading stock, suggesting reorders, drafting and receiving orders, a rule change, plan and members. `test/evals.test.ts` checks that every tool, argument and screen it names really exists. `npm run evals` sends the prompts to the Claude API with the server's tool list and, for the reading prompts, with the server attached. It writes its results to `evals/results-automated.md`; it has not been run yet, so that file does not exist. The same prompts are tried by hand in Claude and ChatGPT and recorded in `evals/manual-results.md`.
+
+## Running the tests on your own machine
+
+1. `npm ci`
+2. Make a Postgres database whose name ends in `_test` (a Neon database or a local one), with two roles: the owner, and `stockroom_app` (`LOGIN NOBYPASSRLS`, with a password). The migrations create the grants.
+3. Put two connection strings in a git-ignored `.dev.vars.test`: `TEST_DATABASE_URL` (the owner) and `TEST_APP_DATABASE_URL` (`stockroom_app`), both for that database. The tests reset it, so never point them at a live database; `test/global-setup.ts` refuses a name that does not end in `_test`.
+4. `npm test -- --testTimeout=120000 --hookTimeout=120000`
+
+Against a database far away the full run takes about 20 minutes, because every tool call opens a new connection. CI uses a throwaway Postgres in the job and finishes in about two minutes (`.github/workflows/step-21.yml`).
