@@ -72,7 +72,7 @@ Data model (3NF, schema `inventory`): categories, suppliers, products, stock mov
 
 For a local client: PKR 10,000 setup once, then PKR 3,000 a month. For companies that sign up on their own: Free (50 units), Pro 29 USD (2,000 units) and Team 99 USD (10,000 units) a month. Looking at stock and recording movements work on every plan; purchase orders need Pro or Team.
 
-Running costs: Cloudflare Workers Paid from 5 USD a month for the account, and Neon free for a small start, then 0.106 USD per CU-hour and 0.35 USD per GB a month. Details and links are in [CLIENT.md](CLIENT.md). Neither number has been tested with a paying customer.
+Hosting is not in my price. For a local client, the client owns the Cloudflare and Neon accounts and pays them directly (Workers Paid from 5 USD a month, and Neon free for a small start, then 0.106 USD per CU-hour and 0.35 USD per GB a month); I deploy and maintain the server there. A client with much data pays for a bigger database in their own account, and a small one does not carry that cost. The plans above (Free, Pro, Team) are for companies that sign up on their own, on a server I host. Details and links are in [CLIENT.md](CLIENT.md). Neither number has been tested with a paying customer.
 
 ## What I would sell first
 
@@ -93,7 +93,7 @@ Running costs: Cloudflare Workers Paid from 5 USD a month for the account, and N
 5. Set the currency and the approval threshold in the company settings.
 6. Run the five acceptance tests in [CLIENT.md](CLIENT.md) (a classmate passed all five on 17 December 2026).
 
-To deploy the server itself: create the D1 database, KV namespace, Neon project and Hyperdrive config; run `npm run migrate`; set the secrets in `.dev.vars.example` with `cf workers secrets update`; then `npm run deploy`.
+To deploy the server itself, in the client's own accounts: create the D1 database, KV namespace, Neon project and Hyperdrive config; run `npm run migrate`; set the secrets in `.dev.vars.example` with `cf workers secrets update`; then `npm run deploy`.
 
 ## Release
 

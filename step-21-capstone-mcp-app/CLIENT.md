@@ -66,22 +66,20 @@ The setup-first shape comes from what I heard: monthly fees were refused. I have
 
 Companies that sign up on their own would use the product's monthly plans instead (Free, Pro at 29 USD, Team at 99 USD).
 
-### Costs behind it
+### Who pays for hosting
+
+The client owns the infrastructure. I deploy the same server into the client's own Cloudflare and Neon accounts, and the client pays Cloudflare and Neon directly. My fees cover only my work: the setup, and the monthly service. A client with a lot of data pays for a bigger database in their own account, and a client with little data does not pay for it.
 
 Prices checked in December 2026. Check again before quoting.
 
-| Cost | Amount |
-| --- | --- |
-| Cloudflare Workers Paid plan (one account, shared by all clients) | from 5 USD a month ([pricing](https://developers.cloudflare.com/workers/platform/pricing/)) |
-| Neon database | Free plan: 100 CU-hours and 1 GB per project. Launch plan: 0.106 USD per CU-hour and 0.35 USD per GB a month, no minimum ([pricing](https://neon.com/pricing)) |
-| Claude or ChatGPT account | the client's own |
-| My time | setup, then support |
+| Cost | Who pays | Amount |
+| --- | --- | --- |
+| Cloudflare Workers Paid plan | the client | from 5 USD a month ([pricing](https://developers.cloudflare.com/workers/platform/pricing/)) |
+| Neon database | the client | Free plan: 100 CU-hours and 1 GB per project. Launch plan: 0.106 USD per CU-hour and 0.35 USD per GB a month, no minimum ([pricing](https://neon.com/pricing)) |
+| Claude or ChatGPT account | the client | their own plan |
+| Setup and monthly service | the client, to me | PKR 10,000 once, PKR 3,000 a month |
 
-These are **my** costs, not the client's. I run one server for all my clients, on my own Cloudflare and Neon accounts, and the monthly fee covers them. That is why one deployment can serve many companies, each kept apart by row-level security. The client pays me, and only needs a Claude or ChatGPT account of their own.
-
-A small client fits inside the free allowances, so almost all of the PKR 3,000 is my time. I would move to the paid plans before a client depends on it.
-
-If a client insists on owning the infrastructure, I can deploy the same server into their own Cloudflare and Neon accounts. They would then pay Cloudflare and Neon directly, and my fee would cover only setup and support.
+A small client fits inside the free allowances. I would move them to the paid plans before they depend on it.
 
 ## Demo feedback
 
