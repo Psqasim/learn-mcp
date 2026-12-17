@@ -85,13 +85,13 @@ The first service I would sell is a **weekly reorder review** to a small distrib
 3. Load their data. `npm run seed -- <orgId>` loads the demo stockroom. Real products and suppliers are loaded by SQL: there is no tool or import screen for it yet.
 4. Invite staff with "invite <email> as a member".
 5. Set the currency and the approval threshold in the company settings.
-6. Run the five acceptance tests in [CLIENT.md](CLIENT.md).
+6. Run the five acceptance tests in [CLIENT.md](CLIENT.md) (a classmate passed all five on 17 December 2026).
 
 To deploy the server itself: create the D1 database, KV namespace, Neon project and Hyperdrive config; run `npm run migrate`; set the secrets in `.dev.vars.example` with `cf workers secrets update`; then `npm run deploy`.
 
 ## Release
 
-The pipeline and the rollback are written in [RELEASE.md](RELEASE.md): check, staging, sign-off, approval, production (`.github/workflows/step-21-release.yml`). Version 0.21.0 went through it on 16 December 2026: the check and staging jobs passed (smoke test and staging isolation check included), I tried staging by hand (stock table, dashboard, a confirmed change, and a second company that saw no products), recorded the sign-off and approved production. CI runs the architecture check, typecheck and tests on every push (`.github/workflows/step-21.yml`).
+The pipeline and the rollback are written in [RELEASE.md](RELEASE.md): check, staging, sign-off, approval, production (`.github/workflows/step-21-release.yml`). Version 0.21.0 went through it on 16 December 2026: the check and staging jobs passed (smoke test and staging isolation check included), I tried staging by hand (stock table, dashboard, a confirmed change, and a second company that saw no products), recorded the sign-off and approved production. Version 0.21.1 (fixes from a code review) went the same way, and the production smoke test passed afterwards. CI runs the architecture check, typecheck and tests on every push (`.github/workflows/step-21.yml`).
 
 ## Tests and evaluation
 

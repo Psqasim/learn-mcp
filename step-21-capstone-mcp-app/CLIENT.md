@@ -81,16 +81,26 @@ A small client can start inside the free allowances. I would move to the paid pl
 
 ## Demo feedback
 
-Not done yet. Nobody I spoke to has tried the app.
+On 17 December 2026 a classmate played the client. I ran the five prompts in Claude on the live server (production, Pro plan, the demo stockroom of 12 products) and he judged each answer. His feedback came as a written message, translated here from Roman Urdu:
+
+- **Stock:** "I understood it at a glance: 12 products, PKR 558,400 of stock, and 4 items low. A straight, clear answer."
+- **Reorder:** "A separate list for each supplier, with lead time and total, and I can change the quantity myself. This is output I can use."
+- **Draft order:** "I said don't send it, and it only made drafts and sent nothing. That builds trust."
+- **Approve:** "There were two orders, so instead of guessing it asked me which one. It is an extra step, but with money that is right."
+- **Dashboard:** "It gave a short summary with the new numbers: stock is fine, drafts still need approving. I liked that it reminded me of the pending work at the end."
+
+His overall verdict: 5 of 5 passed.
+
+What this does not show: he is a classmate, not a distributor, and he did not use his own stock. It says nothing about whether a real distributor would pay for it. The shops I asked earlier did not want it.
 
 ## Acceptance tests
 
-To be run by the client, or by a classmate playing one. None has been run yet.
+Run on 17 December 2026 by the classmate above.
 
 | # | In the client's words | Expected | Result |
 | --- | --- | --- | --- |
-| 1 | "What do we have in stock?" | The stock table, with low items marked | not run |
-| 2 | "What should we reorder?" | Suggestions grouped by supplier | not run |
-| 3 | "Make the order, but don't send it yet." | A draft purchase order | not run |
-| 4 | "Approve that order." | It asks me to confirm before approving | not run |
-| 5 | "How is the business doing?" | The dashboard with stock value and open orders | not run |
+| 1 | "What do we have in stock?" | The stock table, with low items marked | passed |
+| 2 | "What should we reorder?" | Suggestions grouped by supplier | passed |
+| 3 | "Make the order, but don't send it yet." | A draft purchase order | passed |
+| 4 | "Approve that order." | It asks me to confirm before approving | passed (it asked which of two orders first) |
+| 5 | "How is the business doing?" | The dashboard with stock value and open orders | passed |
