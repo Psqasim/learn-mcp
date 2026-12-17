@@ -70,13 +70,19 @@ Data model (3NF, schema `inventory`): categories, suppliers, products, stock mov
 
 ## Price
 
-For a local client: PKR 15,000 setup once, and optional support at PKR 1,500 a month. For companies that sign up on their own: Free (50 units), Pro 29 USD (2,000 units) and Team 99 USD (10,000 units) a month. Looking at stock and recording movements work on every plan; purchase orders need Pro or Team.
+For a local client: PKR 10,000 setup once, then PKR 3,000 a month. For companies that sign up on their own: Free (50 units), Pro 29 USD (2,000 units) and Team 99 USD (10,000 units) a month. Looking at stock and recording movements work on every plan; purchase orders need Pro or Team.
 
 Running costs: Cloudflare Workers Paid from 5 USD a month for the account, and Neon free for a small start, then 0.106 USD per CU-hour and 0.35 USD per GB a month. Details and links are in [CLIENT.md](CLIENT.md). Neither number has been tested with a paying customer.
 
 ## What I would sell first
 
-The first service I would sell is a **weekly reorder review** to a small distributor or wholesaler with staff: each week they receive a checked list of what is running low, with draft purchase orders ready for the owner to approve. I would charge for the result, **PKR 1,500 per weekly review delivered**, not for access to software, and only for weeks I deliver it. I would not sell it to a one-person shop: the owners I asked already know their stock.
+**Service:** a weekly reorder review. Each week the client gets a checked list of what is running low, grouped by supplier, with draft purchase orders ready for a manager to approve. The server in this repo is the platform it runs on.
+
+**To whom:** a small distributor or wholesaler with several staff, many products and more than one supplier, where the owner is not always at the stockroom. Not a one-person shop: the shop owners I asked in my city said they already know their stock, and they would not pay a monthly fee.
+
+**Price per result:** PKR 10,000 once for setup (loading their products and suppliers, adding their staff, showing them how to use it), then PKR 3,000 a month. The month buys the result: four checked weekly reorder reviews, the server kept running, faults fixed and new products or suppliers added. That is about PKR 750 for each review. If I miss a week, that week is taken off the bill. The first month is free so the client can stop before paying.
+
+**What I took from the reading:** a tool is compared with other tools, but a finished result is compared with what the client pays a person to do it today, so I price the result and not the software. An hourly price would punish me for getting faster, so I do not charge by the hour. The first client is a pilot: I would time the weekly check by hand before the server and again with it, and use the hours saved as my proof. A client's data must never reach another client, which is why the tenant isolation tests run on every release.
 
 ## Setup for a new client
 
@@ -97,7 +103,7 @@ The pipeline and the rollback are written in [RELEASE.md](RELEASE.md): check, st
 
 - Full run after the review fixes (version 0.21.1): 16 test files, 275 tests, all passed.
 - The architecture check passes (9 rules).
-- The 25-prompt eval set is in `evals/prompts.json`. By hand in claude.ai (16 December 2026): 25 of 25 passed. Results for each prompt are in [evals/manual-results.md](evals/manual-results.md). In ChatGPT, a sample of 8 passed. The automated run (`npm run evals`) has not been run.
+- The 25-prompt eval set is in `evals/prompts.json`. By hand in claude.ai (16 December 2026): 25 of 25 passed. Results for each prompt are in [evals/manual-results.md](evals/manual-results.md). In ChatGPT, 22 of 25 passed (20, 21 and 22 not run: the orders they name had already been approved, received and cancelled in Claude). The automated run (`npm run evals`) has not been run.
 
 ## Tried by hand
 
@@ -127,8 +133,8 @@ On staging, a second account (a different company) asked for the stock and saw 0
 
 ## Videos
 
-- Demo video: not recorded yet.
-- Project defence: not recorded yet.
+- Demo video (up to three minutes): (link goes here)
+- Project defence (up to ten minutes): (link goes here)
 
 ## Reflection
 

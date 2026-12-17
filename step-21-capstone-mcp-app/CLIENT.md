@@ -59,8 +59,8 @@ I have not interviewed a business like this yet, so this is a guess to test, not
 
 | Item | Price |
 | --- | --- |
-| Setup, once: load your products and suppliers, add your staff, show you how to use it | PKR 15,000 |
-| Support, each month, optional: keep it running, fix faults, add products, a short monthly summary | PKR 1,500 |
+| Setup, once: load your products and suppliers, add your staff, show you how to use it | PKR 10,000 |
+| Each month: four checked weekly reorder reviews, the server kept running, faults fixed, new products and suppliers added | PKR 3,000 |
 
 The setup-first shape comes from what I heard: monthly fees were refused. I have not yet tested these two numbers with anyone.
 
@@ -77,7 +77,11 @@ Prices checked in December 2026. Check again before quoting.
 | Claude or ChatGPT account | the client's own |
 | My time | setup, then support |
 
-A small client can start inside the free allowances. I would move to the paid plans before a client depends on it.
+These are **my** costs, not the client's. I run one server for all my clients, on my own Cloudflare and Neon accounts, and the monthly fee covers them. That is why one deployment can serve many companies, each kept apart by row-level security. The client pays me, and only needs a Claude or ChatGPT account of their own.
+
+A small client fits inside the free allowances, so almost all of the PKR 3,000 is my time. I would move to the paid plans before a client depends on it.
+
+If a client insists on owning the infrastructure, I can deploy the same server into their own Cloudflare and Neon accounts. They would then pay Cloudflare and Neon directly, and my fee would cover only setup and support.
 
 ## Demo feedback
 
